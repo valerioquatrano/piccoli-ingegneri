@@ -126,29 +126,29 @@ const LIVELLI=[
  {xL:320,xR:960,chi:'em',ico:'elefante',peso:3,pezzi:[{t:'doppia',len:700},{t:'pilastro'},{t:'pilastro'},{t:'pilastro'}],rocce:[],fondo:[480,640,800]},
  {xL:330,xR:950,chi:'em',ico:'tartaruga',peso:1,pezzi:[{t:'trave',len:330},{t:'trave',len:330},{t:'trave',len:200}],rocce:[640],fondo:[]},
  {xL:320,xR:960,chi:'em',ico:'orso',peso:3,pezzi:[{t:'doppia',len:680},{t:'pilastro'},{t:'trave',len:300}],rocce:[600],fondo:[780]},
- {xL:300,xR:980,chi:'em',ico:'mucca',peso:2,pezzi:[{t:'trave',len:240},{t:'trave',len:240},{t:'trave',len:240},{t:'doppia',len:400}],rocce:[470,810],fondo:[],budget:5},
- {xL:260,xR:1020,chi:'em',ico:'dino',peso:3,pezzi:[{t:'doppia',len:800},{t:'pilastro'},{t:'pilastro'},{t:'pilastro'}],rocce:[],fondo:[400,520,640,760,880],budget:6},
+ {xL:300,xR:980,chi:'em',ico:'mucca',peso:2,pezzi:[{t:'trave',len:240},{t:'trave',len:240},{t:'doppia',len:400}],rocce:[470,810],fondo:[],budget:5},
+ {xL:260,xR:1020,chi:'em',ico:'dino',peso:3,pezzi:[{t:'doppia',len:800},{t:'pilastro'},{t:'pilastro'}],rocce:[],fondo:[400,520,640,760,880],budget:6},
  {xL:360,xR:920,chi:'em',ico:'unicorno',peso:2,pezzi:[{t:'trave',len:600},{t:'doppia',len:600},{t:'pilastro'}],rocce:[],fondo:[640]},
  {xL:280,xR:1000,chi:'camion',peso:3,pezzi:[{t:'trave',len:200},{t:'doppia',len:740},{t:'pilastro'}],rocce:[420,860],fondo:[540,640,740],budget:4},
  {xL:260,xR:1020,chi:'em',ico:'autobus',peso:3,pezzi:[{t:'doppia',len:800},{t:'pilastro'},{t:'pilastro'},{t:'trave',len:200}],rocce:[640],fondo:[450,830]}, // ===== secondo gruppo (livelli 13-24): ingegneria vera, gettoni limitati, più pezzi del necessario =====
  // braccia = due aste sotto (fiume profondo), triangolo = due aste sopra (sotto passa la nave); apici = dove si possono attaccare
- {xL:380,xR:900,chi:'em',ico:'orso',peso:3,pezzi:[{t:'doppia',len:560},{t:'trave',len:560},{t:'braccia'}],rocce:[],fondo:[],apici:[640],budget:5,nuovo:'braccia'},
+ {xL:380,xR:900,chi:'em',ico:'orso',peso:3,pezzi:[{t:'doppia',len:560},{t:'trave',len:560},{t:'braccia'}],rocce:[],fondo:[],apici:[640],nuovo:'braccia',budget:5},
  {xL:380,xR:900,chi:'em',ico:'elefante',peso:3,pezzi:[{t:'doppia',len:560},{t:'braccia'}],rocce:[],fondo:[],apici:[560,640,720],budget:4},
- {xL:380,xR:900,chi:'em',ico:'autobus',peso:3,pezzi:[{t:'doppia',len:560},{t:'braccia'},{t:'triangolo'}],rocce:[],fondo:[],apici:[640],budget:4,nave:true,nuovo:'triangolo'},
- {xL:370,xR:910,chi:'em',ico:'mucca',peso:2,pezzi:[{t:'trave',len:200},{t:'trave',len:180},{t:'trave',len:200},{t:'braccia'},{t:'braccia'},{t:'braccia'}],rocce:[],fondo:[],apici:[550,640,730],budget:8,asta1:true},
- {xL:380,xR:900,chi:'camion',peso:3,pezzi:[{t:'doppia',len:560},{t:'pilastro'},{t:'pilastro'},{t:'trave',len:300}],rocce:[],fondo:[510,640,770],budget:6,pre:[{i:0,x:360},{i:1,x:510}]},
- {xL:380,xR:900,chi:'em',ico:'unicorno',peso:2,salta:true,pezzi:[{t:'trave',len:560},{t:'pilastro'},{t:'doppia',len:560}],rocce:[],fondo:[510,640,770],budget:5,pre:[{i:0,x:360},{i:1,x:640}]}, {xL:380,xR:900,chi:'camion',peso:3,pezzi:[],rocce:[],fondo:[510,640,770],tipo:'riconosci',cand:[
+ {xL:380,xR:900,chi:'em',ico:'autobus',peso:3,pezzi:[{t:'doppia',len:560},{t:'braccia'},{t:'triangolo'}],rocce:[],fondo:[],apici:[640],nave:true,nuovo:'triangolo',budget:4},
+ {xL:370,xR:910,chi:'em',ico:'mucca',peso:2,pezzi:[{t:'trave',len:200},{t:'trave',len:180},{t:'trave',len:200},{t:'braccia'},{t:'braccia'}],rocce:[],fondo:[],apici:[550,640,730],asta1:true,budget:8},
+ {xL:380,xR:900,chi:'camion',peso:3,pezzi:[{t:'doppia',len:560},{t:'pilastro'},{t:'pilastro'}],rocce:[],fondo:[510,640,770],budget:6,pre:[{i:0,x:360},{i:1,x:510}]},
+ {xL:380,xR:900,chi:'em',ico:'unicorno',peso:2,salta:true,pezzi:[{t:'trave',len:560},{t:'pilastro'},{t:'doppia',len:560}],rocce:[],fondo:[510,640,770],pre:[{i:0,x:360},{i:1,x:640}],budget:5}, {xL:380,xR:900,chi:'camion',peso:3,pezzi:[],rocce:[],fondo:[510,640,770],tipo:'riconosci',cand:[
    [{t:'doppia',len:560,x:360},{t:'pilastro',x:640}],
    [{t:'doppia',len:560,x:360},{t:'pilastro',x:510}],
    [{t:'doppia',len:560,x:360},{t:'pilastro',x:510},{t:'pilastro',x:770}]]},
- {xL:320,xR:960,chi:'em',ico:'elefante',peso:3,pezzi:[{t:'doppia',len:700},{t:'trave',len:700},{t:'pilastro'},{t:'pilastro'}],rocce:[640],fondo:[480,800],budget:4,pila:true},
- {xL:260,xR:1020,chi:'em',ico:'dino',peso:3,pezzi:[{t:'doppia',len:800},{t:'trave',len:300},{t:'trave',len:300},{t:'pilastro'},{t:'pilastro'},{t:'pilastro'}],rocce:[640],fondo:[450,830],budget:6},
- {xL:320,xR:960,chi:'em',ico:'unicorno',peso:2,pezzi:[{t:'doppia',len:700},{t:'triangolo'},{t:'braccia'}],rocce:[],fondo:[],apici:[640],budget:5,nave:true},
+ {xL:320,xR:960,chi:'em',ico:'elefante',peso:3,pezzi:[{t:'doppia',len:700},{t:'trave',len:700}],rocce:[640],fondo:[480,800],pila:true,budget:4},
+ {xL:260,xR:1020,chi:'em',ico:'dino',peso:3,pezzi:[{t:'doppia',len:800},{t:'trave',len:300},{t:'pilastro'},{t:'pilastro'}],rocce:[640],fondo:[450,830],budget:6},
+ {xL:320,xR:960,chi:'em',ico:'unicorno',peso:2,pezzi:[{t:'doppia',len:700},{t:'triangolo'},{t:'braccia'}],rocce:[],fondo:[],apici:[640],nave:true,budget:5},
  {xL:380,xR:900,chi:'em',ico:'autobus',peso:3,pezzi:[],rocce:[],fondo:[],apici:[560,640],tipo:'riconosci',cand:[
    [{t:'doppia',len:560,x:360},{t:'braccia',x:560}],
    [{t:'doppia',len:560,x:360},{t:'braccia',x:640}],
    [{t:'trave',len:560,x:360},{t:'braccia',x:640}]]},
- {xL:240,xR:1040,chi:'em',ico:'dino',peso:3,pezzi:[{t:'doppia',len:880},{t:'doppia',len:880},{t:'trave',len:880},{t:'pilastro'},{t:'pilastro'},{t:'pilastro'},{t:'braccia'}],rocce:[],fondo:[560,640,720],apici:[640],budget:6},
+ {xL:240,xR:1040,chi:'em',ico:'dino',peso:3,pezzi:[{t:'doppia',len:880},{t:'doppia',len:880},{t:'trave',len:880},{t:'pilastro'},{t:'braccia'}],rocce:[],fondo:[560,640,720],apici:[640],budget:6},
 ];
 const TOT_LIVELLI=12;
 const NOMI={trave:'Trave',doppia:'Trave doppia',pilastro:'Pilastro',braccia:'Due braccia',triangolo:'Triangolo'};
@@ -294,7 +294,7 @@ let burpPrima=false;function burpOra(){const si=!burpPrima&&Math.random()<.18;bu
 function bagnoEmozione(){reazione('brr');if(burpOra())setTimeout(()=>{if(fase==='bagno'){dì('burp',.9);scritta('BURP!',croc.x,WATER-170,'#8BC34A');fumi.push({x:croc.x+60,y:WATER-30,t:0});cr(croc.x,WATER-30,'#8BC34A');}},1500);}
 function vittoriaEmozione(){
   dì('vittoria',.9);setTimeout(()=>dì('coro',.85),300);setTimeout(()=>{if(fase==='festa')reazione('bravo');},900);
-  setTimeout(()=>{if(fase==='festa')dì('trombetta',.6);},1500);if(burpOra())setTimeout(()=>{if(fase==='festa'){dì('burp',.8);scritta('BURP!',croc.x,WATER-170,'#8BC34A');fumi.push({x:croc.x+60,y:WATER-30,t:0});}},2600);setTimeout(()=>{if(fase==='festa')dì('v_ingegnere_bravo',1);},4800);
+  setTimeout(()=>{if(fase==='festa')dì('trombetta',.6);},1500);if(window.__forzaMeteorite||Math.random()<.3)setTimeout(()=>{if(fase==='festa')meteorite();},3300);if(burpOra())setTimeout(()=>{if(fase==='festa'){dì('burp',.8);scritta('BURP!',croc.x,WATER-170,'#8BC34A');fumi.push({x:croc.x+60,y:WATER-30,t:0});}},2600);setTimeout(()=>{if(fase==='festa')dì('v_ingegnere_bravo',1);},4800);
   scritta('EVVIVA!',W/2,DECK-240,'#43A047');
   if(L.chi==='nonna')for(let i=0;i<4;i++)pulcini.push({x:Math.min(L.xR+70+i*48,W-40),t:-i*.15,s:0});
 }
@@ -789,7 +789,26 @@ function fuoco(x,y){const c=['#E2543B','#FFC300','#2E86DE','#43A047','#F48FB1','
   for(let i=0;i<34;i++){const a=i/34*Math.PI*2,v=3+Math.random()*3.5;particelle.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:5,c,v:1,fuoco:1,t:0});}}
 function coriandoli(){for(let i=0;i<240;i++)particelle.push({x:Math.random()*W,y:-20-Math.random()*200,vx:(Math.random()-.5)*2,vy:Math.random()*2,r:5,c:['#E2543B','#2E86DE','#FFC300','#43A047','#F48FB1'][i%5],v:1,cor:1,rot:Math.random()*6});}
 function cr(x,y,c){for(let i=0;i<26;i++){const a=i/26*Math.PI*2,v=2+Math.random()*4;particelle.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1,r:7,c,v:1,fuoco:1,t:0});}}
+let meteo=null;
+function meteorite(){ // ogni tanto, tra i festeggiamenti, cade un meteorite (utente 8/12/2026): lontano dal ponte, nessuno si fa male
+  if(meteo)return;const tx=chi.x<W/2?W-150:150,dir=tx>W/2?1:-1;
+  meteo={x0:tx+dir*300,y0:-90,x1:tx,y1:DECK-6,t:0,d:1.3,x:0,y:0,urto:false};dì('fischio_caduta',.7);}
+function meteoUpdate(dt){
+  if(!meteo)return;const m=meteo;m.t+=dt;const k=Math.min(1,m.t/m.d);m.x=m.x0+(m.x1-m.x0)*k;m.y=m.y0+(m.y1-m.y0)*k*k;
+  if(k<1){
+    for(let i=0;i<3;i++)particelle.push({x:m.x+(Math.random()-.5)*14,y:m.y+(Math.random()-.5)*14,vx:-(m.x1-m.x0)*.004+(Math.random()-.5)*1.5,vy:-1.5-Math.random()*2,r:6+Math.random()*7,c:i%2?'#FFB300':'#E2543B',v:1,fuoco:1,t:.85});
+    g.save();g.translate(m.x,m.y);g.rotate(m.t*6);g.fillStyle='rgba(255,179,0,.35)';g.beginPath();g.arc(0,0,40,0,7);g.fill();
+    g.fillStyle='#6D4C41';linea('#2C2C2C',5);g.beginPath();g.moveTo(-26,-8);g.lineTo(-12,-26);g.lineTo(14,-24);g.lineTo(28,-2);g.lineTo(18,22);g.lineTo(-10,26);g.lineTo(-28,10);g.closePath();g.fill();g.stroke();
+    g.fillStyle='#8D6E63';g.beginPath();g.arc(-6,-4,7,0,7);g.arc(10,8,5,0,7);g.fill();g.restore();
+  }else if(!m.urto){m.urto=true;
+    dì('boom_ponte',1);scossa=Math.max(scossa,.5);scritta('BUM!',m.x1,DECK-150,'#E2543B');
+    ['#FFC300','#E2543B','#6D4C41'].forEach(c=>cr(m.x1,DECK,c));
+    macchie.push({x:m.x1,r:46,c:'#3E2723',t:-4});
+    for(let i=0;i<8;i++)particelle.push({x:m.x1+(Math.random()-.5)*60,y:DECK-10,sale:1,vs:.6+Math.random()*.8,k:Math.random()*6,t:0,r:12+Math.random()*10,c:'rgba(140,140,140,.7)',v:1});
+  }else if(m.t>m.d+.4)meteo=null;
+}
 function effetti(dt){
+  meteoUpdate(dt);
   const fum=[];
   ospiti.forEach(o=>{o.t+=dt;o.x+=(o.vx||0)*dt;if(o.zig)o.y=150+Math.sin(o.t*2)*40;if(o.onda)o.y=o.base+Math.sin(o.t*3+o.ph)*o.onda;
     if(o.gag)o.gag(o,dt);
@@ -1009,6 +1028,14 @@ function disegna(){
     g.fillStyle='#fff';linea('#2C2C2C',5);rr(bx-100,by-34,200,64,26);g.fill();g.stroke();
     g.beginPath();g.moveTo(bx-18,by+28);g.lineTo(croc.x-6,WATER-40);g.lineTo(bx+14,by+28);g.closePath();g.fill();linea('#fff',6);g.stroke();linea('#2C2C2C',5);g.beginPath();g.moveTo(bx-18,by+30);g.lineTo(croc.x-6,WATER-40);g.lineTo(bx+14,by+30);g.stroke();
     g.fillStyle='#2C2C2C';g.font='900 34px system-ui';g.textAlign='center';g.fillText('HA HA HA!',bx,by+10);g.textAlign='left';}
+  if(fase==='costruisci'&&!ing){ // lunghezza di ogni pezzo tra due appoggi, ben visibile: il più lungo è arancione, grosso e con le frecce (utente 8/12/2026)
+    const sp=analisi().spans.filter(s=>s.luce>=60);
+    if(sp.length>=2){const lun=Math.max(...sp.map(s=>s.luce));
+      sp.forEach(s=>{const lungo=s.luce===lun&&sp.some(q=>q.luce<lun-15),y=DECK+(lungo?62:48),col=lungo?'#F28C28':'#3E9BE0';
+        linea('#2C2C2C',lungo?16:11);g.beginPath();g.moveTo(s.a+3,y);g.lineTo(s.c-3,y);g.moveTo(s.a+3,y-14);g.lineTo(s.a+3,y+14);g.moveTo(s.c-3,y-14);g.lineTo(s.c-3,y+14);g.stroke();
+        linea(col,lungo?10:6);g.beginPath();g.moveTo(s.a+3,y);g.lineTo(s.c-3,y);g.moveTo(s.a+3,y-12);g.lineTo(s.a+3,y+12);g.moveTo(s.c-3,y-12);g.lineTo(s.c-3,y+12);g.stroke();
+        if(lungo){const m=(s.a+s.c)/2;linea('#2C2C2C',4);g.fillStyle='#F28C28';
+          [[m-40,-1],[m+40,1]].forEach(([ax,d])=>{g.beginPath();g.moveTo(ax+d*26,y-16);g.lineTo(ax,y);g.lineTo(ax+d*26,y+16);g.closePath();g.fill();g.stroke();});}});}}
   cassetta();purse();
   bottone('rifai',W-175,H-70,36,false,icoRifai,fase==='costruisci'?'#2E86DE':'#90B8E0');
   const pronto=fase==='costruisci'&&pezzi.some(p=>p.posto&&(p.t==='trave'||p.t==='doppia'));
@@ -1107,7 +1134,7 @@ const ING_T={ // frasi corte (utente 8/12/2026, prova del bambino: «le scritte 
  w_triangolo:"Il triangolo tiene su il centro.",
  w_giunti:"Sotto ogni giunto c'è un sostegno. Bravo ingegnere!",
  w_salta:"Chi salta spinge il doppio.",
- w_peso:"Più sei pesante, più servono sostegni.",
+ w_gettoni:"Hai usato bene tutti i blocchi!",
  l_a:"La trave lunga tocca tutte e due le rive.",
  l_b:"Il sasso in mezzo tiene su le travi.",
  l_c:"Il pilastro in mezzo regge trave e uova.",
@@ -1124,7 +1151,6 @@ const ING_T={ // frasi corte (utente 8/12/2026, prova del bambino: «le scritte 
  w_limite:"Quasi al limite! Il pezzo lungo regge ancora.",
  w_leggero:"Chi è leggero ha bisogno di poco ponte.",
  w_margine:"Qui il ponte è molto sicuro!",
- w_gettoni:"Hai usato bene tutti i gettoni!",
  r_bravo:"Bravo! Hai trovato il ponte che cade.",
  r_regge:"Questo ponte regge! Guarda perché.",
  f_buco:"Qui non c'è niente! Manca una trave.",
@@ -1165,7 +1191,6 @@ function chiaviVittoria(an){
     else if(rap>=.9)k.push('w_limite');
     else if(P===1)k.push('w_leggero');
     else if(rap>0&&rap<=.5)k.push('w_margine');
-    else if(P>=4)k.push('w_peso');
     else if(L.budget!=null&&costoTotale(pezzi.filter(q=>q.posto))>=L.budget)k.push('w_gettoni');
   }
   return k;
@@ -1321,7 +1346,7 @@ caricaLivello(Math.max(0,Math.min(LIVELLI.length-1,(parseInt((new URLSearchParam
 requestAnimationFrame(ciclo);
 
 // per le prove automatiche
-window.__ponti={forzaFesta(n){window.__forzaFesta=n;},get fase(){return fase},get chiY(){return chi.y},get festaT(){return festaT},get pronto(){return !chi.entra},avvia(){avviato=true},get log(){return window.__log},get liv(){return liv},get pezzi(){return pezzi},get esito(){return esito},get ing(){return ing},get L(){return L},get fatti(){return fatti},caricaLivello,simula,analisi,apriIng,chiudiIng,applicaCand,chiaviVittoria,chiaviFallimento,costoTotale,
+window.__ponti={forzaFesta(n){window.__forzaFesta=n;},forzaMeteorite(){window.__forzaMeteorite=1;},get fase(){return fase},get chiY(){return chi.y},get festaT(){return festaT},get pronto(){return !chi.entra},avvia(){avviato=true},get log(){return window.__log},get liv(){return liv},get pezzi(){return pezzi},get esito(){return esito},get ing(){return ing},get L(){return L},get fatti(){return fatti},caricaLivello,simula,analisi,apriIng,chiudiIng,applicaCand,chiaviVittoria,chiaviFallimento,costoTotale,
   posa(i,x){const p=pezzi[i];p.posto=true;p.x=x;p.x2=x+(p.len||0);haTrascinato=true;},prova,velocita(k){const old=aggiorna;}};
 </script>
 </body>
