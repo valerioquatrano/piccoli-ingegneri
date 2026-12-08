@@ -23,7 +23,90 @@ addEventListener('resize',adatta);adatta();
 
 // ---------- livelli (lezione 1: livelli 1-4) ----------
 // peso: 1 leggero, 2 medio, 3 pesante. Campata massima per tipo di trave:
-const CAMPATA={trave:{1:340,2:330,3:150}, doppia:{1:600,2:600,3:300}};
+// <<MOTORE (ingegneria vera: vedi ingegneria.md; unico posto dove si decide se un ponte regge)
+// Modello (semplice e onesto, come il manuale): ogni pezzo di trave tra due appoggi si piega nel mezzo.
+// Momento nel mezzo M = P·L/4  →  campata massima  L = 4·Mcap/P = KB·F/P
+//  P = peso di chi passa (leggero 1, medio 2, pesante 4: il doppio ogni gradino)
+//  F = robustezza della trave (trave 1; doppia = due travi sovrapposte = 2; due travi impilate sommano)
+//  KB = 600 (una trave sola regge 600 con peso 1)
+const KB=600, PESO={1:1,2:2,3:4}, FORZA={trave:1,doppia:2};
+const COSTO={trave:1,doppia:2,pilastro:2,braccia:2,triangolo:2};   // gettoni
+const CE=420000;     // aste lunghe: portata = CE / lunghezza² (formula di Euler, l'asta lunga si piega prima)
+function lmax(F,P){return KB*F/P;}
+function geomAste(Lv,xa,tipo){ // gambe delle braccia (sotto, più basse) o del triangolo (sopra): ancorate alle due rive
+  const sp=Lv.xR-Lv.xL,h=(tipo==='braccia'?.35:.4)*sp,d1=xa-Lv.xL,d2=Lv.xR-xa;
+  return {h,t1:Math.atan2(h,d1),t2:Math.atan2(h,d2),l1:Math.hypot(d1,h),l2:Math.hypot(d2,h),solo:Lv.asta1?(d1<=d2?'sx':'dx'):null};
+}
+function forzeAste(Lv,xa,tipo,P){ // il peso P spinge l'apice: le due aste sono schiacciate (compressione)
+  const q=geomAste(Lv,xa,tipo);
+  if(q.solo){ // una sola asta dalla riva più vicina (come C‑E e D‑F del manuale): sostiene tutto il peso da sola
+    const t=q.solo==='sx'?q.t1:q.t2,l=q.solo==='sx'?q.l1:q.l2,N=P/Math.sin(t),c=CE/(l*l);
+    return Object.assign(q,{N1:N,N2:0,c1:c,c2:c,ok:N<=c});
+  }
+  const s=Math.sin(q.t1+q.t2);
+  const N1=P*Math.cos(q.t2)/s,N2=P*Math.cos(q.t1)/s,c1=CE/(q.l1*q.l1),c2=CE/(q.l2*q.l2);
+  return Object.assign(q,{N1,N2,c1,c2,ok:N1<=c1&&N2<=c2});
+}
+function costoTotale(pz){return pz.reduce((s,p)=>s+(p.posto?COSTO[p.t]:0),0);}
+function analizza(Lv,pz){
+  const P=PESO[Lv.peso]*(Lv.salta?2:1),T=4;   // chi salta spinge il doppio (urto)
+  const travi=pz.filter(p=>p.posto&&(p.t==='trave'||p.t==='doppia'));
+  const copre=(b,x,tol)=>x>=b.x-tol&&x<=b.x2+tol;
+  const sost=[{x:Lv.xL,t:'riva'},{x:Lv.xR,t:'riva'}];
+  Lv.rocce.forEach(x=>sost.push({x,t:'roccia'}));
+  pz.forEach(p=>{if(!p.posto)return;
+    if(p.t==='pilastro')sost.push({x:p.x,t:'pilastro',p});
+    else if((p.t==='braccia'||p.t==='triangolo')&&travi.some(b=>copre(b,p.x,T)))sost.push({x:p.x,t:p.t,p});});
+  sost.sort((a,b)=>a.x-b.x);
+  const info={P,sost,spans:[],aste:[],fix:[]};
+  const cand=[];
+  const sottoBeam=x=>travi.find(b=>copre(b,x,T))||travi[0];
+  // 0. nave che passa sotto: niente sostegni sotto il ponte
+  if(Lv.nave){const s=sost.find(s=>s.t==='pilastro'||s.t==='braccia');
+    if(s)cand.push({pos:s.x,e:{tipo:'rotta',x:s.x,b:sottoBeam(s.x),causa:'nave'}});}
+  // 1. buchi: dove non c'è nessuna trave
+  for(let x=Lv.xL+1;x<Lv.xR;x+=2){if(!travi.some(b=>copre(b,x,1))){cand.push({pos:x+6,e:{tipo:'buco',x:x+6,causa:'buco'}});break;}}
+  // 2. ogni tratto tra due appoggi
+  for(let i=0;i<sost.length-1;i++){
+    const a=sost[i].x,c=sost[i+1].x,luce=c-a;if(luce<30)continue;
+    const piene=travi.filter(b=>b.x<=a+T&&b.x2>=c-T);
+    const sp={a,c,luce,F:0,Lm:0,ok:true,sa:sost[i],sc:sost[i+1]};info.spans.push(sp);
+    if(piene.length){
+      sp.F=piene.reduce((s,b)=>s+FORZA[b.t],0);sp.Lm=lmax(sp.F,P);sp.ok=luce<=sp.Lm;sp.b=piene.slice().sort((u,v)=>FORZA[v.t]-FORZA[u.t])[0];
+      if(!sp.ok){
+        const rotta=sp.F<2&&P>=4;
+        cand.push({pos:Math.max(a+20,Math.min((a+c)/2,c-20)),sp,e:{tipo:rotta?'rotta':'pancia',x:Math.max(a+20,Math.min((a+c)/2,c-20)),b:sp.b,a,c,causa:'lunga'}});
+      }
+    }else{ // nessuna trave arriva da un appoggio all'altro: se i pezzi si toccano nel vuoto, lì si piega (giunto)
+      const parz=travi.filter(b=>b.x2>a+T&&b.x<c-T).sort((u,v)=>u.x-v.x);
+      let fine=a,ok=true;for(const b of parz){if(b.x>fine+T){ok=false;break;}fine=Math.max(fine,b.x2);}
+      if(ok&&fine>=c-T&&parz.length>1){
+        const g=parz.find(b=>b.x2<c-T&&b.x2>a+T)||parz[0],jx=g.x2<c-T?g.x2:g.x;
+        sp.ok=false;sp.giunto=jx;
+        cand.push({pos:jx,sp,e:{tipo:'pancia',x:jx,b:g,a:Math.max(g.x,a),c:Math.min(g.x2,c),causa:'giunto'}});
+      }
+    }
+  }
+  // 3. le aste lunghe si piegano (braccia e triangolo)
+  sost.filter(s=>s.t==='braccia'||s.t==='triangolo').forEach(s=>{
+    const f=forzeAste(Lv,s.x,s.t,P);info.aste.push(Object.assign({x:s.x,t:s.t},f));
+    if(!f.ok)cand.push({pos:s.x,e:{tipo:'rotta',x:s.x,b:sottoBeam(s.x),causa:'asta'}});});
+  if(cand.some(c=>c.e.causa!=='asta'))for(let i=cand.length-1;i>=0;i--)if(cand[i].e.causa==='asta')cand.splice(i,1); // se c'è anche altro, si spiega l'altro (più semplice)
+  cand.sort((u,v)=>u.pos-v.pos);
+  const prima=cand[0];
+  info.esito=prima?prima.e:null;
+  if(prima&&prima.e.causa==='lunga'){ // perché: troppo debole, troppo lungo o sostegno nel posto sbagliato?
+    const sp=prima.sp,i=info.spans.indexOf(sp);let c='lunga';
+    const vic=[[sp.sa,info.spans[i-1]],[sp.sc,info.spans[i+1]]];
+    if(vic.some(([s,o])=>(s.t==='pilastro'||s.t==='braccia'||s.t==='triangolo')&&o&&o.luce<.7*sp.luce))c='lontano';
+    else if(sp.F<2&&sp.luce<=lmax(2,P)&&((Lv.pezzi||[]).concat(pz).some(p=>p.t==='doppia')||Lv.tipo==='riconosci'))c='debole';
+    prima.e.causa=c;
+  }
+  info.causa=prima?prima.e.causa:null;
+  return info;
+}
+function simulaPonte(Lv,pz){return analizza(Lv,pz).esito;}
+// MOTORE>>
 const LIVELLI=[
  {xL:510,xR:770,chi:'gatto',peso:1,pezzi:[{t:'trave',len:180},{t:'trave',len:300}],rocce:[],fondo:[],mostra:'trave'},
  {xL:380,xR:900,chi:'bambina',peso:2,pezzi:[{t:'trave',len:280},{t:'trave',len:280}],rocce:[640],fondo:[]},
@@ -33,14 +116,32 @@ const LIVELLI=[
  {xL:320,xR:960,chi:'em',ico:'elefante',peso:3,pezzi:[{t:'doppia',len:700},{t:'pilastro'},{t:'pilastro'},{t:'pilastro'}],rocce:[],fondo:[480,640,800]},
  {xL:330,xR:950,chi:'em',ico:'tartaruga',peso:1,pezzi:[{t:'trave',len:330},{t:'trave',len:330},{t:'trave',len:200}],rocce:[640],fondo:[]},
  {xL:320,xR:960,chi:'em',ico:'orso',peso:3,pezzi:[{t:'doppia',len:680},{t:'pilastro'},{t:'trave',len:300}],rocce:[600],fondo:[780]},
- {xL:300,xR:980,chi:'em',ico:'mucca',peso:2,pezzi:[{t:'trave',len:240},{t:'trave',len:240},{t:'trave',len:240},{t:'doppia',len:720}],rocce:[520,760],fondo:[]},
- {xL:260,xR:1020,chi:'em',ico:'dino',peso:3,pezzi:[{t:'doppia',len:800},{t:'pilastro'},{t:'pilastro'},{t:'pilastro'}],rocce:[],fondo:[400,520,640,760,880]},
+ {xL:300,xR:980,chi:'em',ico:'mucca',peso:2,pezzi:[{t:'trave',len:240},{t:'trave',len:240},{t:'trave',len:240},{t:'doppia',len:400}],rocce:[470,810],fondo:[],budget:5},
+ {xL:260,xR:1020,chi:'em',ico:'dino',peso:3,pezzi:[{t:'doppia',len:800},{t:'pilastro'},{t:'pilastro'},{t:'pilastro'}],rocce:[],fondo:[400,520,640,760,880],budget:6},
  {xL:360,xR:920,chi:'em',ico:'unicorno',peso:2,pezzi:[{t:'trave',len:600},{t:'doppia',len:600},{t:'pilastro'}],rocce:[],fondo:[640]},
- {xL:280,xR:1000,chi:'camion',peso:3,pezzi:[{t:'trave',len:740},{t:'doppia',len:740},{t:'pilastro'}],rocce:[520,760],fondo:[640]},
- {xL:260,xR:1020,chi:'em',ico:'autobus',peso:3,pezzi:[{t:'doppia',len:800},{t:'pilastro'},{t:'pilastro'},{t:'trave',len:200}],rocce:[640],fondo:[450,830]},
+ {xL:280,xR:1000,chi:'camion',peso:3,pezzi:[{t:'trave',len:200},{t:'doppia',len:740},{t:'pilastro'}],rocce:[420,860],fondo:[540,640,740],budget:4},
+ {xL:260,xR:1020,chi:'em',ico:'autobus',peso:3,pezzi:[{t:'doppia',len:800},{t:'pilastro'},{t:'pilastro'},{t:'trave',len:200}],rocce:[640],fondo:[450,830]}, // ===== secondo gruppo (livelli 13-24): ingegneria vera, gettoni limitati, più pezzi del necessario =====
+ // braccia = due aste sotto (fiume profondo), triangolo = due aste sopra (sotto passa la nave); apici = dove si possono attaccare
+ {xL:380,xR:900,chi:'em',ico:'orso',peso:3,pezzi:[{t:'doppia',len:560},{t:'trave',len:560},{t:'braccia'}],rocce:[],fondo:[],apici:[640],budget:5,nuovo:'braccia'},
+ {xL:380,xR:900,chi:'em',ico:'elefante',peso:3,pezzi:[{t:'doppia',len:560},{t:'braccia'}],rocce:[],fondo:[],apici:[560,640,720],budget:4},
+ {xL:380,xR:900,chi:'em',ico:'autobus',peso:3,pezzi:[{t:'doppia',len:560},{t:'braccia'},{t:'triangolo'}],rocce:[],fondo:[],apici:[640],budget:4,nave:true,nuovo:'triangolo'},
+ {xL:370,xR:910,chi:'em',ico:'mucca',peso:2,pezzi:[{t:'trave',len:200},{t:'trave',len:180},{t:'trave',len:200},{t:'braccia'},{t:'braccia'},{t:'braccia'}],rocce:[],fondo:[],apici:[550,640,730],budget:8,asta1:true},
+ {xL:380,xR:900,chi:'camion',peso:3,pezzi:[{t:'doppia',len:560},{t:'pilastro'},{t:'pilastro'},{t:'trave',len:300}],rocce:[],fondo:[510,640,770],budget:6,pre:[{i:0,x:360},{i:1,x:510}]},
+ {xL:380,xR:900,chi:'em',ico:'unicorno',peso:2,salta:true,pezzi:[{t:'trave',len:560},{t:'pilastro'},{t:'doppia',len:560}],rocce:[],fondo:[510,640,770],budget:5,pre:[{i:0,x:360},{i:1,x:640}]}, {xL:380,xR:900,chi:'camion',peso:3,pezzi:[],rocce:[],fondo:[510,640,770],tipo:'riconosci',cand:[
+   [{t:'doppia',len:560,x:360},{t:'pilastro',x:640}],
+   [{t:'doppia',len:560,x:360},{t:'pilastro',x:510}],
+   [{t:'doppia',len:560,x:360},{t:'pilastro',x:510},{t:'pilastro',x:770}]]},
+ {xL:320,xR:960,chi:'em',ico:'elefante',peso:3,pezzi:[{t:'doppia',len:700},{t:'trave',len:700},{t:'pilastro'},{t:'pilastro'}],rocce:[640],fondo:[480,800],budget:4},
+ {xL:260,xR:1020,chi:'em',ico:'dino',peso:3,pezzi:[{t:'doppia',len:800},{t:'trave',len:300},{t:'trave',len:300},{t:'pilastro'},{t:'pilastro'},{t:'pilastro'}],rocce:[640],fondo:[450,830],budget:6},
+ {xL:320,xR:960,chi:'em',ico:'unicorno',peso:2,pezzi:[{t:'doppia',len:700},{t:'trave',len:700},{t:'triangolo'},{t:'braccia'}],rocce:[],fondo:[],apici:[640],budget:5,nave:true},
+ {xL:380,xR:900,chi:'em',ico:'autobus',peso:3,pezzi:[],rocce:[],fondo:[],apici:[560,640],tipo:'riconosci',cand:[
+   [{t:'doppia',len:560,x:360},{t:'braccia',x:560}],
+   [{t:'doppia',len:560,x:360},{t:'braccia',x:640}],
+   [{t:'trave',len:560,x:360},{t:'braccia',x:640}]]},
+ {xL:240,xR:1040,chi:'em',ico:'dino',peso:3,pezzi:[{t:'doppia',len:880},{t:'doppia',len:880},{t:'trave',len:880},{t:'pilastro'},{t:'pilastro'},{t:'pilastro'},{t:'braccia'}],rocce:[],fondo:[400,520,640,760,880],apici:[640],budget:6},
 ];
 const TOT_LIVELLI=12;
-const NOMI={trave:'Trave',doppia:'Trave doppia',pilastro:'Pilastro'};
+const NOMI={trave:'Trave',doppia:'Trave doppia',pilastro:'Pilastro',braccia:'Due braccia',triangolo:'Triangolo'};
 
 // ---------- stato ----------
 let fatti=JSON.parse(localStorage.getItem('ponti-fatti')||'[]');
@@ -54,13 +155,15 @@ let pancia={b:null,depth:0}, rotta=null, bottoni=[];
 
 function caricaLivello(n){
   liv=n; L=LIVELLI[n];
-  pezzi=L.pezzi.map((p,i)=>({...p,id:i,posto:false,x:0,x2:0}));
+  pezzi=L.pezzi.map((p,i)=>({...p,id:i,posto:false,x:0,x2:0}));ing=null;contaPosa=0;candSel=0;
+  (L.pre||[]).forEach(r=>{const p=pezzi[r.i];p.posto=true;p.x=r.x;p.x2=r.x+(p.len||0);p.ord=++contaPosa;});
+  if(L.tipo==='riconosci')applicaCand(0);
   fase='costruisci'; esito=null; cadute=0; scritte=[]; particelle=[]; palloncini=[]; fumi=[]; ospiti=[];
   chi={x:L.xL-150,y:DECK,vy:0,rot:0,bagnato:0,dorme:false,faccia:0,salto:0,vx:0};
   croc={x:(L.xL+L.xR)/2,bocca:0,su:0,sbuffo:0,vai:(L.xL+L.xR)/2};
   paperelle=[0,1,2].map(i=>({x:L.xL+70+i*((L.xR-L.xL-140)/2),y:WATER,ola:0}));
   pancia={b:null,depth:0}; rotta=null; festaT=0; ultimoClic=performance.now(); demo=0;
-  haTrascinato=(n>0);
+  haTrascinato=(n>0);haUsato={};
   iniziaLivelloEmozione();
 }
 
@@ -105,7 +208,9 @@ const S={
 const AUTO=!!navigator.webdriver; // le prove automatiche non fanno mai rumore
 let MUTO=AUTO, avviato=AUTO, BUF={}, ultimoK={}, vocePrec=null, musicaG=null, musicaS=null;
 window.__log=[]; function log(e){window.__log.push([Math.round(performance.now()),e]);}
+let ultimaPia=-9;
 function dì(k,vol=1,rate=1){
+  if(k==='pia'){const n=performance.now()/1000;if(n-ultimaPia<4)return 0;ultimaPia=n;} // mai «pia» di fila (prova del bambino)
   log(k);const a=audio();if(!a||MUTO||AUTO)return 0;const l=BUF[k];if(!l||!l.length)return 0;
   let i=Math.floor(Math.random()*l.length);if(l.length>1&&i===ultimoK[k])i=(i+1)%l.length;ultimoK[k]=i;
   const s=a.createBufferSource();s.buffer=l[i];s.playbackRate.value=rate;const v=a.createGain();v.gain.value=vol;s.connect(v).connect(a.destination);
@@ -150,7 +255,7 @@ animale('tartaruga','tartaruga','urlo_generico','Uh...','AAAAAH!!','Evviva... pi
 animale('autobus','autobus','urlo_generico','BIP BIP!','BIIIIIIP!!','BIP BIP! Evviva!');
 function chiave(){return L.chi==='em'?L.ico:L.chi;}
 let bal=null;
-function parla(t,sec){bal={t,tt:0,max:sec};}
+function parla(t,sec){if(L.tipo==='riconosci')return;bal={t,tt:0,max:sec};}
 function reazione(tipo){const P=PERS[chiave()];if(!P||!P[tipo])return;const r=P[tipo];let d=0;
   if(r.v)d=dì(r.v,1);else if(r.s)d=dì(r.s,r.vol||1);parla(r.t,(d||1.4)+.6);}
 // stato dell'emozione
@@ -163,7 +268,7 @@ function entraEmozione(dt){ // il personaggio arriva camminando e saluta prima c
 }
 function provaEmozione(){avviso=false;meta=false;passato=false;lento=1;passoT=0;dì('suspense',.7);if(L.chi==='camion'){dì('gelataio',.5);}}
 function camminaEmozione(dt){
-  if(esito&&!avviso&&chi.x>esito.x-230){avviso=true;lento=.55;reazione('paura');dì('folla_ooh',.8);scritta('OH OH!',Math.min(chi.x+40,W-200),DECK-200,'#FFC300');}
+  if(esito&&!avviso&&chi.x>esito.x-230){avviso=true;lento=.55;reazione('paura');dì('folla_ooh',.8);scritta('OH OH!',(L.xL+L.xR)/2+(chi.x<(L.xL+L.xR)/2?190:-190),DECK-250,'#FFC300');}
   if(!esito&&!meta&&chi.x>(L.xL+L.xR)/2){meta=true;reazione('paura');dì('pia',.5);}
   if(!esito&&!passato&&chi.x>L.xR+10){passato=true;dì('folla_sollievo',.9);}
   if(avviso||(!esito&&meta)){chi.faccia=2;if(avviso){scricT-=dt;if(scricT<=0){scricT=.55;S.scricchiolo();scossa=Math.max(scossa,.14);}}}
@@ -171,13 +276,15 @@ function camminaEmozione(dt){
 }
 function cadutaEmozione(){
   lento=1;reazione('urlo');dì('boom_ponte',.9);cr(chi.x,DECK,'#A0693A');cr(chi.x,DECK,'#C58B4E');cr(chi.x,DECK-20,'#FFC300');scritta('CRAC!',Math.min(Math.max(chi.x-120,200),W-300),DECK-130,'#E2543B');dì('fischio_caduta',.8);dì('folla_ooh',.9);scossa=Math.max(scossa,.95);
-  scritta('AAAAAH!',Math.min(Math.max(chi.x,260),W-260),DECK-210,'#FFC300');
+  scritta('AAAAAH!',chi.x<W/2?1010:480,DECK-225,'#FFC300');
   if(L.chi==='nonna'&&chi.uova){chi.uova=false;for(let i=0;i<5;i++)uova.push({x:chi.x+20,y:chi.y-90,vx:(Math.random()-.2)*320,vy:-520-Math.random()*320,t:0,giu:0});}
 }
-function bagnoEmozione(){reazione('brr');setTimeout(()=>{if(fase==='bagno'){dì('burp',.9);scritta('BURP!',croc.x,WATER-170,'#8BC34A');fumi.push({x:croc.x+60,y:WATER-30,t:0});cr(croc.x,WATER-30,'#8BC34A');}},1500);}
+// burp raro (utente 8/12/2026): circa 1 volta su 5-6, mai due eventi di fila
+let burpPrima=false;function burpOra(){const si=!burpPrima&&Math.random()<.18;burpPrima=si;return si;}
+function bagnoEmozione(){reazione('brr');if(burpOra())setTimeout(()=>{if(fase==='bagno'){dì('burp',.9);scritta('BURP!',croc.x,WATER-170,'#8BC34A');fumi.push({x:croc.x+60,y:WATER-30,t:0});cr(croc.x,WATER-30,'#8BC34A');}},1500);}
 function vittoriaEmozione(){
   dì('vittoria',.9);setTimeout(()=>dì('coro',.85),300);setTimeout(()=>{if(fase==='festa')reazione('bravo');},900);
-  setTimeout(()=>{if(fase==='festa')dì('trombetta',.6);},1500);setTimeout(()=>{if(fase==='festa'){dì('burp',.8);scritta('BURP!',croc.x,WATER-170,'#8BC34A');fumi.push({x:croc.x+60,y:WATER-30,t:0});}},2600);setTimeout(()=>{if(fase==='festa')dì('v_ingegnere_bravo',1);},4800);
+  setTimeout(()=>{if(fase==='festa')dì('trombetta',.6);},1500);if(burpOra())setTimeout(()=>{if(fase==='festa'){dì('burp',.8);scritta('BURP!',croc.x,WATER-170,'#8BC34A');fumi.push({x:croc.x+60,y:WATER-30,t:0});}},2600);setTimeout(()=>{if(fase==='festa')dì('v_ingegnere_bravo',1);},4800);
   scritta('EVVIVA!',W/2,DECK-240,'#43A047');
   if(L.chi==='nonna')for(let i=0;i<4;i++)pulcini.push({x:Math.min(L.xR+70+i*48,W-40),t:-i*.15,s:0});
 }
@@ -240,35 +347,9 @@ function emozioneUI(dt){
 }
 
 // ---------- calcolo del ponte ----------
-function appoggi(b){ // punti dove la trave appoggia
-  const s=[];
-  if(b.x<=L.xL+6) s.push(L.xL);
-  if(b.x2>=L.xR-6) s.push(L.xR);
-  L.rocce.forEach(r=>{if(r>=b.x-4&&r<=b.x2+4)s.push(r);});
-  pezzi.forEach(p=>{if(p.t==='pilastro'&&p.posto&&p.x>=b.x-4&&p.x<=b.x2+4)s.push(p.x);});
-  return [...new Set(s)].sort((a,c)=>a-c);
-}
-function tratto(b,x){ // la campata della trave sotto x
-  const s=appoggi(b);
-  if(!s.length) return {luce:9999,a:b.x,c:b.x2};
-  if(x<s[0]) return {luce:(s[0]-Math.max(b.x,L.xL))*2,a:Math.max(b.x,L.xL),c:s[0]};
-  if(x>s[s.length-1]) return {luce:(Math.min(b.x2,L.xR)-s[s.length-1])*2,a:s[s.length-1],c:Math.min(b.x2,L.xR)};
-  for(let i=0;i<s.length-1;i++) if(x>=s[i]&&x<=s[i+1]) return {luce:s[i+1]-s[i],a:s[i],c:s[i+1]};
-  return {luce:0,a:x,c:x};
-}
-function simula(){ // trova dove cade, oppure null se arriva
-  const travi=pezzi.filter(p=>p.posto&&p.t!=='pilastro');
-  for(let x=L.xL+1;x<L.xR;x+=2){
-    const sopra=travi.filter(b=>x>=b.x-1&&x<=b.x2+1);
-    if(!sopra.length) return {tipo:'buco',x:x+6};
-    let meglio=null,ok=false;
-    for(const b of sopra){const tr=tratto(b,x),cap=CAMPATA[b.t][L.peso];
-      if(tr.luce<=cap){ok=true;break;} if(!meglio||cap-tr.luce>meglio.m)meglio={m:cap-tr.luce,b,tr};}
-    if(!ok){const tr=meglio.tr,mezzo=(tr.a+tr.c)/2;
-      return {tipo:(L.peso>=3&&meglio.b.t==='trave')?'rotta':'pancia',x:Math.max(x+20,Math.min(mezzo,tr.c-20)),b:meglio.b,a:tr.a,c:tr.c};}
-  }
-  return null;
-}
+function applicaCand(k){candSel=k;pezzi=L.cand[k].map((p,i)=>({...p,id:i,posto:true,fisso:true,x:p.x,x2:p.x+(p.len||0),ord:i}));fase='costruisci';esito=null;chi.x=L.xL-150;chi.y=DECK;chi.rot=0;chi.faccia=0;pancia={b:null,depth:0};rotta=null;}
+function simula(){return simulaPonte(L,pezzi);}
+function analisi(){return analizza(L,pezzi);}
 
 // ---------- disegni ----------
 function linea(c,w){g.strokeStyle=c;g.lineWidth=w;g.lineJoin='round';g.lineCap='round';}
@@ -314,6 +395,12 @@ function sagY(b,x){
   if(pancia.b===b&&x>pancia.a&&x<pancia.c) return Math.sin(Math.PI*(x-pancia.a)/(pancia.c-pancia.a))*pancia.depth;
   return 0;
 }
+function aste(p,alfa=1){ // le due aste: braccia (sotto) o triangolo (sopra), attaccate alle rive
+  const su=p.t==='triangolo',q=geomAste(L,p.x,p.t),ay=su?DECK:DECK+q.h,ap=su?DECK-q.h:DECK+18,att=pezzi.some(b=>b.posto&&(b.t==='trave'||b.t==='doppia')&&p.x>=b.x-4&&p.x<=b.x2+4);
+  g.save();g.globalAlpha=alfa;(q.solo==='sx'?[L.xL]:q.solo==='dx'?[L.xR]:[L.xL,L.xR]).flatMap(ax=>[[ax,'#2C2C2C',22],[ax,att?'#3D7CC9':'#9AA0A6',13]]).forEach(([ax,c,w])=>{linea(c,w);g.beginPath();g.moveTo(ax,ay);g.lineTo(p.x,ap);g.stroke();});
+  if(su){linea('#2C2C2C',22);g.beginPath();g.moveTo(p.x,ap);g.lineTo(p.x,DECK);g.stroke();linea(att?'#3D7CC9':'#9AA0A6',13);g.beginPath();g.moveTo(p.x,ap);g.lineTo(p.x,DECK);g.stroke();}
+  (q.solo==='sx'?[L.xL]:q.solo==='dx'?[L.xR]:[L.xL,L.xR]).forEach(ax=>cerchio(ax,ay,10,'#8E8E8E','#2C2C2C',3));cerchio(p.x,ap,13,'#FFC300','#2C2C2C',4);g.restore();
+}
 function trave(b,x,y,alfa=1,ombra=false){
   const f=traveForma(b),len=b.len;g.globalAlpha=alfa;
   if(pancia.b===b&&pancia.depth>0){ // trave che fa la pancia
@@ -329,6 +416,11 @@ function trave(b,x,y,alfa=1,ombra=false){
 }
 function travePiccola(t,x,y,w){ // icona nella cassetta: grande, con l'ombra
   const forma=(dx,dy,ombra)=>{
+    if(t==='braccia'||t==='triangolo'){const su=t==='triangolo',o=ombra?'rgba(0,0,0,.28)':'#3D7CC9';
+      linea(ombra?'rgba(0,0,0,.28)':'#2C2C2C',15);[-1,1].forEach(sg=>{g.beginPath();g.moveTo(x+dx+sg*42,y+dy+(su?26:20));g.lineTo(x+dx,y+dy+(su?-26:-12));g.stroke();});
+      if(su){g.beginPath();g.moveTo(x+dx,y+dy-26);g.lineTo(x+dx,y+dy+26);g.stroke();}
+      if(!ombra){linea(o,8);[-1,1].forEach(sg=>{g.beginPath();g.moveTo(x+dx+sg*42,y+dy+(su?26:20));g.lineTo(x+dx,y+dy+(su?-26:-12));g.stroke();});if(su){g.beginPath();g.moveTo(x+dx,y+dy-26);g.lineTo(x+dx,y+dy+26);g.stroke();}
+        g.fillStyle='#C98A4B';linea('#7A4E22',3);rr(x+dx-52,y+dy+(su?24:-20),104,12,3);g.fill();g.stroke();cerchio(x+dx,y+dy+(su?-26:-12),8,'#FFC300','#2C2C2C',3);}return;}
     if(t==='pilastro'){g.fillStyle=ombra?'rgba(0,0,0,.28)':'#62676E';rr(x-20+dx,y-46+dy,40,92,4);g.fill();
       if(!ombra){linea('#2C2C2C',6);g.stroke();linea('#454A50',3);for(let k=-28;k<44;k+=18){g.beginPath();g.moveTo(x-13,y+k);g.lineTo(x+13,y+k);g.stroke();}}return;}
     const h=t==='doppia'?40:26,c=t==='doppia'?'#B0702F':'#C98A4B',st=t==='doppia'?'#6B4018':'#7A4E22';
@@ -628,13 +720,25 @@ function disegnaPaperelle(){
 
 // cassetta dei pezzi
 function cassetta(){
-  const nP=pezzi.length, w=40+nP*170;g.fillStyle='#FFFFFF';linea('#2C2C2C',4);rr(20,16,w,116,16);g.fill();g.stroke();
-  pezzi.forEach((p,i)=>{const cx=105+i*170,cy=74;p.box={x:cx-80,y:22,w:160,h:104};
-    if(p.posto||(trascina&&trascina.p===p)){g.setLineDash([6,6]);linea('#BDBDBD',3);rr(cx-72,30,144,88,10);g.stroke();g.setLineDash([]);return;}
+  if(L.tipo==='riconosci'){carteCand();return;}
+  const nP=pezzi.length;if(!nP)return;
+  const cw=Math.min(170,Math.floor(620/nP)),w=40+nP*cw;g.fillStyle='#FFFFFF';linea('#2C2C2C',4);rr(20,16,w,116,16);g.fill();g.stroke();
+  pezzi.forEach((p,i)=>{const cx=20+cw/2+i*cw,cy=74;p.box={x:cx-(cw-10)/2,y:22,w:cw-10,h:104};
+    if(p.posto||(trascina&&trascina.p===p)){g.setLineDash([6,6]);linea('#BDBDBD',3);rr(cx-(cw-26)/2,30,cw-26,88,10);g.stroke();g.setLineDash([]);return;}
     const nuovo=L.nuovo===p.t&&!haUsato[p.t];
-    if(nuovo){g.fillStyle=`rgba(255,195,0,${.35+.25*Math.sin(tempo*5)})`;rr(cx-76,26,152,96,12);g.fill();}
-    if(p.hover){g.fillStyle='#FFF5CC';rr(cx-74,28,148,92,10);g.fill();}
-    travePiccola(p.t,cx-3,cy-3,p.len?Math.min(146,60+p.len*.16):0);
+    if(nuovo){g.fillStyle=`rgba(255,195,0,${.35+.25*Math.sin(tempo*5)})`;rr(cx-(cw-18)/2,26,cw-18,96,12);g.fill();}
+    if(p.hover){g.fillStyle='#FFF5CC';rr(cx-(cw-22)/2,28,cw-22,92,10);g.fill();}
+    travePiccola(p.t,cx-3,cy-8,p.len?Math.min(146,60+p.len*.16)*cw/170:0);
+    if(L.budget!=null){const c=COSTO[p.t];for(let k=0;k<c;k++)moneta(cx-(c-1)*10+k*20,112,8);}
+  });
+}
+function carteCand(){
+  strati();
+  L.cand.forEach((lista,k)=>{const cxk=20+k*210,sel=k===candSel;
+    g.fillStyle='#FFFFFF';linea(sel?'#FFC300':'#2C2C2C',sel?9:4);rr(cxk,16,190,116,16);g.fill();g.stroke();
+    const obj=lista.map((p,i)=>({...p,id:i,posto:true,x2:p.x+(p.len||0),ord:i}));strati(obj);const an=analizza(L,obj);
+    g.save();g.beginPath();g.rect(cxk+4,20,182,108);g.clip();schema(an,L,obj,cxk+95,70,Math.min(.3,170/((L.xR-L.xL)+120)),'mini');g.restore();
+    bottoni.push({id:'cand'+k,x:cxk+95,y:74,r:58});
   });
 }
 let haUsato={};
@@ -650,18 +754,24 @@ function bottone(id,x,y,r,acceso,icona,colore){
 const icoPlay=r=>{g.beginPath();g.moveTo(-r*.3,-r*.42);g.lineTo(r*.48,0);g.lineTo(-r*.3,r*.42);g.closePath();g.fill();linea('#2C2C2C',3);g.stroke();};
 const icoRifai=r=>{linea('#fff',r*.16);g.beginPath();g.arc(0,0,r*.45,-.4,Math.PI*1.5);g.stroke();g.beginPath();g.moveTo(r*.05,-r*.72);g.lineTo(r*.32,-r*.45);g.lineTo(r*.02,-r*.2);g.closePath();g.fill();};
 function barraLivelli(){
-  for(let i=0;i<TOT_LIVELLI;i++){const x=W-30-(TOT_LIVELLI-1-i)*42,y=40,aperto=i<LIVELLI.length&&(i===0||fatti.includes(i-1)||fatti.includes(i));
-    bottoni.push({id:'liv'+i,x,y,r:17,liv:i,aperto});
-    cerchio(x,y,i===liv?19:16,i===liv?'#FFC300':aperto?'#fff':'#CFD8DC','#2C2C2C',3);
-    if(fatti.includes(i)){g.fillStyle='#2C2C2C';stella(x,y,9);}
+  const gr=liv>=12?1:0;
+  for(let i=0;i<12;i++){const n=gr*12+i,x=W-30-(11-i)*42,y=40,aperto=n<LIVELLI.length&&(n===0||fatti.includes(n-1)||fatti.includes(n));
+    bottoni.push({id:'liv'+n,x,y,r:17,liv:n,aperto});
+    cerchio(x,y,n===liv?19:16,n===liv?'#FFC300':aperto?'#fff':'#CFD8DC','#2C2C2C',3);
+    if(fatti.includes(n)){g.fillStyle='#2C2C2C';stella(x,y,9);}
     else if(!aperto){g.fillStyle='#78909C';rr(x-7,y-3,14,11,2);g.fill();linea('#78909C',3);g.beginPath();g.arc(x,y-4,5,Math.PI,0);g.stroke();}
-    else{g.fillStyle='#2C2C2C';g.font='900 16px system-ui';g.textAlign='center';g.fillText(i+1,x,y+6);g.textAlign='left';}
+    else{g.fillStyle='#2C2C2C';g.font='900 16px system-ui';g.textAlign='center';g.fillText(n+1,x,y+6);g.textAlign='left';}
   }
+  // i due gruppi: 1 = livelli 1-12, 2 = livelli 13-24 (più difficili, si apre dopo il 12)
+  const gx=W-30-12*42-8,gA=gr===0?(LIVELLI.length>12&&fatti.includes(11)):true;
+  bottoni.push({id:'gruppo',x:gx,y:40,r:20,aperto:gA});
+  cerchio(gx,40,20,gA?'#2E86DE':'#CFD8DC','#2C2C2C',3);g.fillStyle='#fff';g.font='900 22px system-ui';g.textAlign='center';g.fillText(gr===0?'2':'1',gx,48);g.textAlign='left';
+  if(!gA){g.fillStyle='#78909C';rr(gx-7,40-3,14,11,2);g.fill();}
 }
 function stella(x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}g.closePath();g.fill();}
 
 // ---------- effetti ----------
-function scritta(txt,x,y,col){scritte.push({txt,x,y,col,t:0});}
+function scritta(txt,x,y,col){if(scritte.some(q=>q.t<1.8&&Math.abs(q.x-x)<280&&Math.abs(q.y-y)<110))return; /* mai due scritte una sopra l'altra */ scritte.push({txt,x,y,col,t:0});}
 function schizzi(x,y,n=30){for(let i=0;i<n;i++)particelle.push({x:x+(Math.random()-.5)*40,y,vx:(Math.random()-.5)*12,vy:-Math.random()*17-5,r:4+Math.random()*7,c:i%3?'#7EC8F5':'#FFFFFF',v:1});
   onde.push({x,t:0});}
 let onde=[];
@@ -702,7 +812,7 @@ function effetti(dt){
 
 // ---------- gioco ----------
 function prova(){
-  if(chi.entra||fase!=='costruisci'||!pezzi.some(p=>p.posto&&p.t!=='pilastro'))return;
+  if(chi.entra||ing||fase!=='costruisci'||!pezzi.some(p=>p.posto&&(p.t==='trave'||p.t==='doppia')))return;
   esito=simula(); fase='cammina'; chi.dorme=false; chi.bagnato=0; chi.dubbio=0;
   croc.vai=esito?esito.x:(L.xL+L.xR)/2; S.pop(); provaEmozione();
 }
@@ -722,7 +832,7 @@ function aggiorna(dt){
   if(chi.salto>0||chi.vs){chi.vs=(chi.vs||0)-dt*900;chi.salto=Math.max(0,chi.salto+chi.vs*dt);if(chi.salto===0)chi.vs=0;}
   if(fase==='cammina'){
     const v=(L.chi==='camion'?150:L.chi==='nonna'?170:130)*1.3;
-    chi.x+=v*dt; camminaEmozione(dt); if(Math.random()<dt*6&&L.chi!=='camion'&&L.chi!=='nonna')S.passo();
+    chi.x+=v*dt; camminaEmozione(dt);if(L.salta&&!avviso)chi.salto=Math.abs(Math.sin(tempo*6))*38; if(Math.random()<dt*6&&L.chi!=='camion'&&L.chi!=='nonna')S.passo();
     if(L.chi==='camion'){mot-=dt;if(mot<=0){mot=.13;S.motore();}}
     croc.x+=(croc.vai-croc.x)*dt*1.5;
     if(esito&&chi.x>esito.x-200){croc.su=Math.min(1,croc.su+dt*2);croc.bocca=.6+.4*Math.abs(Math.sin(tempo*3));}
@@ -732,7 +842,9 @@ function aggiorna(dt){
       if(esito.tipo==='pancia'){pancia={b:esito.b,a:esito.a,c:esito.c,depth:0};S.scricchiolo();}
       if(esito.tipo==='rotta'){rotta={b:esito.b,x:esito.x,a:0};S.crack();scritta('CRACK!',esito.x,DECK-170,'#FFC300');scossa=.4;}
     }
-    if(!esito&&chi.x>L.xR+90){fase='festa';festaT=0;vinto();}
+    if(!esito&&chi.x>L.xR+90){
+      if(L.tipo==='riconosci'){fase='costruisci';chi.x=L.xL-150;chi.y=DECK;chi.faccia=0;apriIng('scegli',chiaviVittoria(analisi()),'ok');}
+      else{fase='festa';festaT=0;vinto();}}
   }
   if(fase==='cade'){
     chi.t+=dt;
@@ -740,7 +852,7 @@ function aggiorna(dt){
     else{
       if(esito.tipo==='rotta')rotta.a=Math.min(1.2,rotta.a+dt*2.5);
       chi.vy+=dt*1400;chi.y+=chi.vy*dt;chi.rot+=dt*5;
-      if(chi.y>=WATER+30){fase='bagno';chi.t=0;cadute++;S.splash();schizzi(chi.x,WATER,80);scritta('SPLASH!',Math.min(Math.max(chi.x,L.xL+160),L.xR+40),WATER-170,'#4FC3F7');scossa=.7;croc.bocca=1;S.morso();chi.y=WATER+110;chi.rot=0;
+      if(chi.y>=WATER+30){fase='bagno';chi.t=0;cadute++;S.splash();schizzi(chi.x,WATER,80);scritta('SPLASH!',Math.min(Math.max(chi.x,L.xL+160),L.xR+40),WATER-275,'#4FC3F7');scossa=.7;croc.bocca=1;S.morso();chi.y=WATER+110;chi.rot=0;
         if(cadute%3===0){chi.razzo=1;}}
     }
   }
@@ -757,7 +869,8 @@ function aggiorna(dt){
     else croc.bocca=Math.max(.2,croc.bocca-dt);
     if(chi.t>2.9)rise=false;
     if(chi.t>.9&&!chi.trombato){chi.trombato=1;S.plof();bagnoEmozione();}
-    if(chi.t>3.2){chi.trombato=0;torna();}
+    if(chi.t>2.2&&!ing&&!chi.ingVisto){chi.ingVisto=1;if(L.tipo==='riconosci'){if(!fatti.includes(liv)){fatti.push(liv);localStorage.setItem('ponti-fatti',JSON.stringify(fatti));}apriIng('avanti',chiaviFallimento(analisi()),'cade');}else apriIng('riprova',chiaviFallimento(analisi()),'cade');}
+    if(chi.t>3.2){chi.trombato=0;chi.ingVisto=0;torna();}
   }
   if(fase==='festa'){
     festaT+=dt;chi.x=Math.min(chi.x+dt*60,W-90);chi.y=DECK;
@@ -802,7 +915,7 @@ function vinto(){
     og('equilibrista',-150,{vx:120,amp:0,alto:165,dice:[{t:3.4,txt:'Aiutatemi! Sto per perdere l’equilibrio!',d:2.4},{t:5.9,txt:'Ahia… sto bene!',d:2}],
       gag:o=>{if(!o.g)o.ang=Math.sin(o.t*4)*.16*Math.min(1,o.t/4);if(o.t>5.6&&!o.g){o.g=1;o.vx=0;S.boing();scritta('BOING!',o.x,DECK-50,'#2E86DE');}if(o.g){o.ang=Math.min(1.45,(o.ang||0)+.06);}}});}
   if(festaTipo===8){S.f1();
-    og('cinese',-60,{vx:150,dice:[{t:.8,txt:'你好！太棒了！',d:1.9},{t:2.8,txt:'好玩！好玩！',d:1.8}]});
+    og('cinese',-60,{vx:150,dice:[{t:.8,txt:'Ni hao! Che bello!',d:1.9},{t:2.8,txt:'Wow! Che divertente!',d:1.8}]});
     og('cuoco',-300,{vx:130,dice:[{t:4.4,txt:'Pizza fresca!',d:1.6},{t:6.3,txt:'Ehi! Era per il tavolo!',d:2}],gag:o=>{if(o.t>5.6&&!o.pt&&o.g)o.pt=1;if(o.t>5.1&&!o.g){o.g=1;ospiti.push({ico:'pizza',x:o.x+70,y:-40,base:DECK-150,cade:1,vy:0,s:150,splat:1,nochi:1,c1:'#F9A825',c2:'#E53935',sx:'PLAF!',t:0});}}});
     og('idraulico',-330,{vx:170,dice:[{t:8.6,txt:'Qualcuno ha chiamato l’idraulico?',d:2.4}]});}
   if(festaTipo===9){S.splat();
@@ -820,7 +933,7 @@ function vinto(){
       gag:(o,dt0)=>{if(o.t>=2.6&&o.sotto){o.sotto=0;o.vx=0;o.clip=1;o.y=DECK+75;S.bleep();cr(o.x,DECK,'#6D4C41');}
         if(!o.sotto&&o.clip){o.y=Math.max(DECK,o.y-dt0*220);if(o.y<=DECK){o.clip=0;}}}});}
   if(festaTipo===11){S.f1();
-    [['avvocato','Confermo tutto!'],['cinese','你好！你好！'],['cuoco','Chi ha fame?'],['pagliaccio','Pernk pernk!'],['trombettista','Tooot! Tooooot!'],['nonno','Dov’è la dentiera?']].forEach(([e,tx],i)=>{const T=.8+i*1.1;og(e,-60-i*100,{vx:150,dice:[{t:T,txt:tx,d:1.1}],gag:o=>{if(o.t>=T&&!o.g){o.g=1;o.amp=40;['#E2543B','#FFC300','#2E86DE','#43A047'].forEach(c=>cr(o.x,DECK-110,c));if(e==='pagliaccio')S.clacson();else S.festa();}
+    [['avvocato','Confermo tutto!'],['cinese','Ni hao! Ni hao!'],['cuoco','Chi ha fame?'],['pagliaccio','Pernk pernk!'],['trombettista','Tooot! Tooooot!'],['nonno','Dov’è la dentiera?']].forEach(([e,tx],i)=>{const T=.8+i*1.1;og(e,-60-i*100,{vx:150,dice:[{t:T,txt:tx,d:1.1}],gag:o=>{if(o.t>=T&&!o.g){o.g=1;o.amp=40;['#E2543B','#FFC300','#2E86DE','#43A047'].forEach(c=>cr(o.x,DECK-110,c));if(e==='pagliaccio')S.clacson();else S.festa();}
       if(e==='nonno'&&o.t>5.8&&!o.g2){o.g2=1;S.boing();scritta('TONF!',o.x,DECK-50,'#8D6E63');}if(o.g2)o.ang=Math.min(1.5,(o.ang||0)+.08);}});});}
   ['uc1','uc2','uc3'].forEach((e,i)=>ospiti.push({ico:e,x:-60-i*130,y:110+i*45,base:110+i*45,vx:300,s:150,onda:22,ph:i*2,t:0,life:14}));
   if(festaTipo<6)ospiti.push({ico:'rana',x:-80,y:DECK,base:DECK,vx:240,s:120,amp:55,f:5,ph:0,rot:.15,t:0,life:14,rana:1});
@@ -836,24 +949,30 @@ function disegna(){
   if(zoom>1.005){g.translate(chi.x,chi.y-60);g.scale(zoom,zoom);g.translate(-chi.x,-(chi.y-60));}
   cielo();acqua();rive();
   disegnaPaperelle();disegnaCroc();
+  if(L.nave)barca((L.xL+L.xR)/2+Math.sin(tempo*.5)*70,WATER+2,1.25);
   L.rocce.forEach(roccia);
   pezzi.filter(p=>p.posto&&p.t==='pilastro').forEach(p=>pilastro(p.x,DECK+(p.t==='pilastro'?0:0)));
+  pezzi.filter(p=>p.posto&&p.t==='braccia').forEach(p=>aste(p));
   // pallini gialli
   const costruisco=fase==='costruisci';
-  [L.xL,L.xR,...L.rocce].forEach(x=>pallino(x,DECK,costruisco&&trascina&&trascina.p.t!=='pilastro'));
-  pezzi.filter(p=>p.posto&&p.t==='pilastro').forEach(p=>pallino(p.x,DECK,costruisco&&trascina&&trascina.p.t!=='pilastro'));
+  const dTr=costruisco&&trascina&&(trascina.p.t==='trave'||trascina.p.t==='doppia'),dSo=costruisco&&trascina&&(trascina.p.t==='braccia'||trascina.p.t==='triangolo');
+  [L.xL,L.xR,...L.rocce].forEach(x=>pallino(x,DECK,dTr));
+  (L.apici||[]).forEach(x=>{if(!pezzi.some(p=>p.posto&&(p.t==='braccia'||p.t==='triangolo')&&p.x===x))pallino(x,DECK,dTr||dSo);});
+  pezzi.filter(p=>p.posto&&p.t==='pilastro').forEach(p=>pallino(p.x,DECK,dTr));
   if(costruisco&&trascina&&trascina.p.t==='pilastro')L.fondo.forEach(x=>{if(!pezzi.some(p=>p.posto&&p.t==='pilastro'&&p.x===x))pallino(x,BED,true);});
   // travi
-  pezzi.filter(p=>p.posto&&p.t!=='pilastro').forEach(b=>{
+  pezzi.filter(p=>p.posto&&(p.t==='trave'||p.t==='doppia')).forEach(b=>{
     if(rotta&&rotta.b===b){ // trave spezzata: due metà che cadono
       const m=rotta.x,f=traveForma(b);
       g.save();g.translate(b.x,DECK);g.rotate(rotta.a*.6);trave({...b,len:m-b.x},0,0);g.restore();
       g.save();g.translate(b.x2,DECK);g.rotate(-rotta.a*.6);trave({...b,len:b.x2-m},-(b.x2-m),0);g.restore();return;}
-    trave(b,b.x,DECK);
+    trave(b,b.x,DECK+(b.dy||0));
   });
+  pezzi.filter(p=>p.posto&&p.t==='triangolo').forEach(p=>aste(p));
   if(trascina){const p=trascina.p,s=aggancio(p,trascina.x,trascina.y);
-    if(s){if(p.t==='pilastro')pilastro(s.x,DECK,.45);else trave(p,s.x,DECK,.45);}
-    if(p.t==='pilastro')pilastro(trascina.x,trascina.y-40,.9);else trave(p,trascina.x-p.len/2,trascina.y-10,.9);
+    const sost=p.t==='braccia'||p.t==='triangolo';
+    if(s){if(p.t==='pilastro')pilastro(s.x,DECK,.45);else if(sost)aste({...p,x:s.x},.5);else trave(p,s.x,DECK,.45);}
+    if(p.t==='pilastro')pilastro(trascina.x,trascina.y-40,.9);else if(sost){g.save();g.globalAlpha=.9;travePiccola(p.t,trascina.x,trascina.y,0);g.restore();}else trave(p,trascina.x-p.len/2,trascina.y-10,.9);
   }
   disegnaPubblico();
   disegnaChi();
@@ -880,11 +999,15 @@ function disegna(){
     g.fillStyle='#fff';linea('#2C2C2C',5);rr(bx-100,by-34,200,64,26);g.fill();g.stroke();
     g.beginPath();g.moveTo(bx-18,by+28);g.lineTo(croc.x-6,WATER-40);g.lineTo(bx+14,by+28);g.closePath();g.fill();linea('#fff',6);g.stroke();linea('#2C2C2C',5);g.beginPath();g.moveTo(bx-18,by+30);g.lineTo(croc.x-6,WATER-40);g.lineTo(bx+14,by+30);g.stroke();
     g.fillStyle='#2C2C2C';g.font='900 34px system-ui';g.textAlign='center';g.fillText('HA HA HA!',bx,by+10);g.textAlign='left';}
-  cassetta();
+  cassetta();purse();
   bottone('rifai',W-175,H-70,36,false,icoRifai,fase==='costruisci'?'#2E86DE':'#90B8E0');
-  const pronto=fase==='costruisci'&&pezzi.some(p=>p.posto&&p.t!=='pilastro');
+  const pronto=fase==='costruisci'&&pezzi.some(p=>p.posto&&(p.t==='trave'||p.t==='doppia'));
   if(fase==='festa'&&festaT>2.2) bottone('avanti',W-70,H-70,46,true,icoPlay);
-  else bottone('prova',W-70,H-70,46,pronto,icoPlay);
+  else bottone('prova',W-70,H-70,46,pronto,icoPlay,L.tipo==='riconosci'&&pronto?'#E2543B':undefined);
+  { // scritta sempre visibile sopra il bottone grande (non solo col mouse sopra)
+    if(!ing){const et=fase==='festa'&&festaT>2.2?(liv<LIVELLI.length-1?'Livello dopo':'Ricomincia'):'Prova il ponte';
+    g.font='900 22px system-ui,sans-serif';g.textAlign='center';const tw=g.measureText(et).width+26;
+    g.fillStyle='#fff';linea('#2C2C2C',4);const cx=Math.min(W-70,W-12-tw/2);rr(cx-tw/2,H-70-46-50,tw,36,14);g.fill();g.stroke();g.fillStyle='#2C2C2C';g.fillText(et,cx,H-70-46-24);g.textAlign='left';}}
   barraLivelli();
   if(fase==='festa'&&festaT>2.2&&liv===LIVELLI.length-1){ // fine della lezione 1
     g.fillStyle='rgba(255,255,255,.92)';rr(W/2-230,170,460,120,24);g.fill();linea('#2C2C2C',5);g.stroke();
@@ -894,13 +1017,14 @@ function disegna(){
 
 // aggancio di un pezzo trascinato
 function aggancio(p,px,py){
+  if(p.t==='braccia'||p.t==='triangolo'){if(py<DECK-260||py>WATER+40)return null;let m=null;(L.apici||[]).forEach(x=>{if(pezzi.some(q=>q.posto&&q!==p&&(q.t==='braccia'||q.t==='triangolo')&&q.x===x))return;if(m===null||Math.abs(x-px)<Math.abs(m-px))m=x;});return m!==null&&Math.abs(m-px)<220?{x:m}:null;}
   if(p.t==='pilastro'){
     if(py<DECK-40||px<L.xL-40||px>L.xR+40||!L.fondo.length)return null;
     let m=null;L.fondo.forEach(x=>{if(pezzi.some(q=>q.posto&&q!==p&&q.t==='pilastro'&&q.x===x))return;if(!m||Math.abs(x-px)<Math.abs(m-px))m=x;});
     return m===null?null:{x:m};
   }
   if(py<DECK-170||py>WATER+60)return null;
-  const sx=px-p.len/2,ex=sx+p.len,anc=[L.xL,L.xR,...L.rocce,...pezzi.filter(q=>q.posto&&q.t==='pilastro').map(q=>q.x)];
+  const sx=px-p.len/2,ex=sx+p.len,anc=[L.xL,L.xR,...L.rocce,...pezzi.filter(q=>q.posto&&q.t==='pilastro').map(q=>q.x),...(L.apici||[])];
   let m=null;
   // precisione: la trave poggia sulle rive con 20 di sporgenza; sui sassi e sui pilastri le travi si toccano proprio lì
   anc.forEach(a=>{const ini=a===L.xL?a-20:a,fin=a===L.xR?a+20:a;
@@ -911,9 +1035,10 @@ function aggancio(p,px,py){
 // ---------- mouse ----------
 function pos(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
 function suPezzoPosato(x,y){
-  for(const p of [...pezzi].reverse()){if(!p.posto)continue;
+  for(const p of [...pezzi].reverse()){if(!p.posto||p.fisso)continue;
+    if(p.t==='braccia'||p.t==='triangolo'){const q=geomAste(L,p.x,p.t);if(Math.abs(x-p.x)<46&&(p.t==='braccia'?(y>DECK+10&&y<DECK+70):(y>DECK-q.h-20&&y<DECK-8)))return p;continue;}
     if(p.t==='pilastro'){if(Math.abs(x-p.x)<26&&y>DECK-10&&y<BED)return p;}
-    else if(x>=p.x&&x<=p.x2&&y>DECK-22&&y<DECK+traveForma(p).h+22)return p;}
+    else if(x>=p.x&&x<=p.x2&&y>DECK-22+(p.dy||0)&&y<DECK+(p.dy||0)+traveForma(p).h+22)return p;}
   return null;
 }
 function suChi(x,y){const h=L.chi==='camion'?170:140;return Math.abs(x-chi.x)<(L.chi==='camion'?95:50)&&y<chi.y+5&&y>chi.y-h;}
@@ -923,14 +1048,17 @@ cv.addEventListener('pointerdown',e=>{
   {const q=pos(e);if(Math.hypot(q.x-44,q.y-(H-44))<30){MUTO=!MUTO;if(musicaG)musicaG.gain.value=MUTO?0:.28;if(MUTO&&vocePrec){try{vocePrec.stop();}catch(e){}}return;}}
   ultimoClic=performance.now();if(chi.dorme){chi.dorme=false;S.boing();chi.salto=1;chi.vs=420;}
   const {x,y}=pos(e);
+  if(ing){if(Math.hypot(x-1090,y-620)<64)chiudiIng();return;}
   for(const b of bottoni){if(Math.hypot(x-b.x,y-b.y)<b.r+6){
     if(b.id==='prova')prova();
-    else if(b.id==='avanti'){caricaLivello(liv<LIVELLI.length-1?liv+1:0);S.pop();}
+    else if(b.id.startsWith('cand')){if(fase==='costruisci'){applicaCand(+b.id.slice(4));S.pop();}}
+    else if(b.id==='gruppo'){if(b.aperto&&fase!=='cade'&&fase!=='bagno'){caricaLivello(liv>=12?0:12);S.pop();}}
+    else if(b.id==='avanti'){apriIng('avanti',chiaviVittoria(analisi()),'ok');S.pop();}
     else if(b.id==='rifai'&&fase==='costruisci'){pezzi.forEach(p=>p.posto=false);S.torna();}
     else if(b.liv!==undefined&&b.aperto&&fase!=='cade'&&fase!=='bagno'){caricaLivello(b.liv);S.pop();}
     return;}}
   if(suChi(x,y)&&(fase==='costruisci'||fase==='festa')){chi.faccia=1+Math.floor(Math.random()*2);chi.salto=1;chi.vs=480;S.boing();reazione('click');setTimeout(()=>chi.faccia=0,900);return;}
-  if(fase!=='costruisci')return;
+  if(fase!=='costruisci'||L.tipo==='riconosci')return;
   for(const p of pezzi){if(!p.posto&&p.box&&x>p.box.x&&x<p.box.x+p.box.w&&y>p.box.y&&y<p.box.y+p.box.h){trascina={p,x,y,da:'cassetta'};S.pop();cv.setPointerCapture(e.pointerId);return;}}
   const p=suPezzoPosato(x,y);
   if(p){p.posto=false;trascina={p,x,y,da:'ponte',x0:x,y0:y};cv.setPointerCapture(e.pointerId);}
@@ -950,19 +1078,205 @@ cv.addEventListener('pointerup',e=>{
   if(!trascina)return;const {x,y}=pos(e),p=trascina.p;
   if(trascina.da==='ponte'&&Math.hypot(x-trascina.x0,y-trascina.y0)<8){trascina=null;S.torna();return;} // clic: torna nella cassetta
   const s=aggancio(p,x,y);
-  if(s){p.posto=true;p.x=s.x;p.x2=s.x+(p.len||0);haUsato[p.t]=true;haTrascinato=true;S.posa();particelle.push(...Array.from({length:10},()=>({x:s.x+(p.len||0)/2,y:DECK,vx:(Math.random()-.5)*5,vy:-Math.random()*4,r:3,c:'#C9A27A',v:1})));}
+  if(s&&L.budget!=null&&costoTotale(pezzi.filter(q=>q!==p))+COSTO[p.t]>L.budget){scosseMon=1;S.torna();trascina=null;return;}
+  if(s){p.posto=true;p.ord=++contaPosa;p.x=s.x;p.x2=s.x+(p.len||0);haUsato[p.t]=true;haTrascinato=true;S.posa();particelle.push(...Array.from({length:10},()=>({x:s.x+(p.len||0)/2,y:DECK,vx:(Math.random()-.5)*5,vy:-Math.random()*4,r:3,c:'#C9A27A',v:1})));}
   else S.torna();
   trascina=null;
 });
 
+// ---------- L'ingegnere controlla (utente 8/12/2026: «devi spiegarlo ai bambini, una volta che hanno superato il livello») ----------
+const ING_T={ // frasi corte (utente 8/12/2026, prova del bambino: «le scritte sono troppe e lunghe»): max 8 parole; la figura con le frecce dice il resto
+ w_corta:"Pezzo in aria corto. Regge!",
+ w_roccia:"La roccia tiene su il mezzo. Regge!",
+ w_pilastro:"Il pilastro tiene su il centro.",
+ w_doppia:"La trave doppia è forte. Regge!",
+ w_impila:"Due travi insieme sono più forti di una!",
+ w_braccia:"Le braccia tengono su il centro. Regge!",
+ w_triangolo:"Il triangolo tiene su il centro.",
+ w_giunti:"Sotto ogni giunto c'è un sostegno. Bravo ingegnere!",
+ w_salta:"Chi salta spinge il doppio.",
+ w_peso:"Più sei pesante, più servono sostegni.",
+ r_bravo:"Bravo! Hai trovato il ponte che cade.",
+ r_regge:"Questo ponte regge! Guarda perché.",
+ f_buco:"Qui non c'è niente! Manca una trave.",
+ f_lunga:"Pezzo in aria lungo. Sostegno nel mezzo!",
+ f_debole:"La trave era sottile. Usa la trave doppia!",
+ f_lontano:"Sostegno storto. Mettilo nel mezzo!",
+ f_giunto:"Due travi si toccano. Sotto non c'è niente.",
+ f_nave:"Sotto passa la nave! Usa il triangolo sopra.",
+ f_asta:"Aste lunghe si piegano. Sostegno al centro!",
+ f_salta:"Attenzione: chi salta spinge il doppio!",
+ f_riprova:"Riprova, piccolo ingegnere!",
+};
+const ING_VOCE=false; // le voci registrate dicevano le frasi lunghe: da rifare con ElevenLabs dopo il 28/12 (crediti finiti), intanto solo scritta e disegno
+let ing=null, candSel=0, contaPosa=0, scosseMon=0;
+function chiaviVittoria(an){
+  const k=[];
+  if(L.tipo==='riconosci')k.push('r_regge');
+  const giunti=an.sost.some(s=>s.t==='braccia'&&pezzi.some(b=>b.posto&&(b.t==='trave'||b.t==='doppia')&&(Math.abs(b.x-s.x)<5||Math.abs(b.x2-s.x)<5)));
+  if(giunti)k.push('w_giunti');
+  else if(an.sost.some(s=>s.t==='braccia'))k.push('w_braccia');
+  else if(an.sost.some(s=>s.t==='triangolo'))k.push('w_triangolo');
+  else if(an.sost.some(s=>s.t==='pilastro'))k.push('w_pilastro');
+  else if(pezzi.some(b=>b.posto&&b.t==='doppia'))k.push('w_doppia');
+  else if(an.spans.some(s=>s.F>=2))k.push('w_impila');
+  else if(an.sost.some(s=>s.t==='roccia')&&an.spans.length>1)k.push('w_roccia');
+  else k.push('w_corta');
+  if(L.salta)k.push('w_salta');
+  if(L.tipo!=='riconosci')k.push('w_peso');return k;
+}
+function chiaviFallimento(an){
+  const c=an.causa||'lunga';return [(L.tipo==='riconosci'?'r_bravo':null),'f_'+c,(L.salta&&['lunga','debole','lontano'].includes(c)?'f_salta':null),L.tipo==='riconosci'?null:'f_riprova'].filter(Boolean);
+}
+function apriIng(btn,righe,modo){
+  if(ing)return;const an=analisi();bal=null;if(vocePrec){try{vocePrec.stop();}catch(e){}}
+  ing={btn,modo:modo||(btn==='riprova'?'cade':'ok'),t:0,an,righe,i:-1,prossima:.6,fine:false,cap:'',capT:0,es:an.esito,bx:0,by:0};
+  log('ING.'+righe.join(','));
+}
+function chiudiIng(){
+  if(vocePrec){try{vocePrec.stop();}catch(e){}}
+  const b=ing.btn;ing=null;S.pop();
+  if(b==='avanti')caricaLivello(liv<LIVELLI.length-1?liv+1:0);
+  else if(b==='scegli'&&L.tipo==='riconosci'){fase='costruisci';chi.x=L.xL-150;chi.y=DECK;chi.rot=0;chi.faccia=0;pancia={b:null,depth:0};rotta=null;esito=null;}
+}
+function strati(lst){ // travi una sopra l'altra: la prima posata resta in alto, le altre le stanno sotto
+  const bs=(lst||pezzi).filter(p=>p.posto&&(p.t==='trave'||p.t==='doppia')).sort((a,b)=>(a.ord||0)-(b.ord||0));
+  bs.forEach((b,i)=>{b.dy=0;for(let j=0;j<i;j++){const c=bs[j],ov=Math.min(b.x2,c.x2)-Math.max(b.x,c.x);
+    if(ov>=.5*Math.min(b.len,c.len))b.dy=Math.max(b.dy,c.dy+traveForma(c).h);}});
+}
+function moneta(x,y,r,vuota){
+  if(vuota){g.fillStyle='rgba(44,44,44,.12)';linea('#9AA0A6',2.5);g.setLineDash([4,4]);g.beginPath();g.arc(x,y,r,0,7);g.fill();g.stroke();g.setLineDash([]);return;}
+  cerchio(x,y,r,'#FFC300','#2C2C2C',3);cerchio(x,y,r*.55,null,'#B88A00',2.5);
+}
+function purse(){
+  if(L.budget==null||L.tipo==='riconosci')return;
+  const spesi=costoTotale(pezzi),x0=40,y0=160;
+  g.save();if(scosseMon>0){g.translate(Math.sin(tempo*60)*6*scosseMon,0);}
+  g.fillStyle='#FFFFFF';linea('#2C2C2C',4);rr(x0-22,y0-26,L.budget*38+34,52,18);g.fill();g.stroke();
+  for(let i=0;i<L.budget;i++)moneta(x0+i*38+10,y0,14,i<spesi);
+  g.restore();
+}
+function freccia(x1,y1,x2,y2,col,w=7){
+  linea(col,w);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+  const a=Math.atan2(y2-y1,x2-x1),h=w*2.4;g.fillStyle=col;g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-Math.cos(a-.5)*h,y2-Math.sin(a-.5)*h);g.lineTo(x2-Math.cos(a+.5)*h,y2-Math.sin(a+.5)*h);g.closePath();g.fill();
+}
+function barca(cx,y,s){
+  g.save();g.translate(cx,y);g.scale(s,s);g.fillStyle='#E2543B';linea('#2C2C2C',4);g.beginPath();g.moveTo(-70,-4);g.lineTo(70,-4);g.lineTo(50,26);g.lineTo(-50,26);g.closePath();g.fill();g.stroke();
+  linea('#2C2C2C',5);g.beginPath();g.moveTo(0,-4);g.lineTo(0,-96);g.stroke();g.fillStyle='#FFFFFF';linea('#2C2C2C',3);g.beginPath();g.moveTo(4,-92);g.lineTo(54,-48);g.lineTo(4,-48);g.closePath();g.fill();g.stroke();g.restore();
+}
+function asteGeom(Lv,xa,tipo){const q=geomAste(Lv,xa,tipo);return {h:q.h,solo:q.solo};}
+// disegno di un ponte a scala ridotta (per «L'ingegnere controlla» e per le carte «quale cade?»)
+function schema(an,Lv,pz,cx,y0,s,modo){
+  const X=x=>cx+(x-(Lv.xL+Lv.xR)/2)*s,Y=y=>y0+y*s,xl=X(Lv.xL),xr=X(Lv.xR),sx=modo==='mini'?cx-300:130,ex=modo==='mini'?cx+300:1150;
+  const fondo=Y(BED-DECK);
+  g.fillStyle='#BFE6F7';g.fillRect(sx,Y(-260),ex-sx,fondo-Y(-260));
+  g.fillStyle='#A8743E';g.fillRect(sx,Y(0),xl-sx,fondo-Y(0));g.fillRect(xr,Y(0),ex-xr,fondo-Y(0));
+  g.fillStyle='#5DBB63';g.fillRect(sx,Y(-6),xl-sx,Y(18)-Y(-6));g.fillRect(xr,Y(-6),ex-xr,Y(18)-Y(-6));
+  g.fillStyle='#3E9BE0';g.fillRect(xl,Y(WATER-DECK),xr-xl,fondo-Y(WATER-DECK));
+  if(Lv.nave)barca((xl+xr)/2,Y(WATER-DECK)-6*s,1.1*s);
+  Lv.rocce.forEach(r=>{const x=X(r);g.fillStyle='#5F646B';linea('#2C2C2C',3);g.beginPath();g.moveTo(x-46*s,fondo);g.lineTo(x-22*s,Y(0));g.lineTo(x+22*s,Y(0));g.lineTo(x+48*s,fondo);g.closePath();g.fill();g.stroke();});
+  const att=an.sost.filter(t=>t.t==='braccia'||t.t==='triangolo').map(t=>t.x);
+  pz.filter(p=>p.posto).forEach(p=>{
+    if(p.t==='pilastro'){g.fillStyle='#62676E';linea('#2C2C2C',3);rr(X(p.x)-19*s,Y(0),38*s,fondo-Y(0),3);g.fill();g.stroke();}
+    else if(p.t==='braccia'||p.t==='triangolo'){const ge=asteGeom(Lv,p.x,p.t),su=p.t==='triangolo',ya=su?Y(-ge.h):Y(18+ge.h-18),yb=su?Y(0):Y(0),att2=att.includes(p.x),col=att2?'#3D7CC9':'#9AA0A6';
+      const ay=su?Y(0):Y(ge.h);
+      const gam=ge.solo==='sx'?[[xl,ay]]:ge.solo==='dx'?[[xr,ay]]:[[xl,ay],[xr,ay]];
+      linea('#2C2C2C',Math.max(8,16*s));gam.forEach(([ax,aa])=>{g.beginPath();g.moveTo(ax,aa);g.lineTo(X(p.x),su?Y(-ge.h):Y(18));g.stroke();});
+      if(su){g.beginPath();g.moveTo(X(p.x),Y(-ge.h));g.lineTo(X(p.x),Y(0));g.stroke();}
+      linea(col,Math.max(5,10*s));gam.forEach(([ax,aa])=>{g.beginPath();g.moveTo(ax,aa);g.lineTo(X(p.x),su?Y(-ge.h):Y(18));g.stroke();});
+      if(su){g.beginPath();g.moveTo(X(p.x),Y(-ge.h));g.lineTo(X(p.x),Y(0));g.stroke();}
+      cerchio(X(p.x),su?Y(-ge.h):Y(18),9*s+3,'#FFC300','#2C2C2C',3);}
+  });
+  const es=modo==='cade'?an.esito:null;
+  pz.filter(p=>p.posto&&(p.t==='trave'||p.t==='doppia')).forEach(b=>{
+    const f=traveForma(b),y=Y(b.dy||0),h=f.h*s;g.fillStyle=f.c;linea(f.s,4);
+    if(es&&es.b===b&&es.tipo==='pancia'&&es.a!=null){ // piegata
+      const a=es.a,c=es.c;g.beginPath();for(let x=b.x;x<=b.x2;x+=8){const d=(x>a&&x<c)?Math.sin(Math.PI*(x-a)/(c-a))*64*s:0;g.lineTo(X(x),y+d);}
+      for(let x=b.x2;x>=b.x;x-=8){const d=(x>a&&x<c)?Math.sin(Math.PI*(x-a)/(c-a))*64*s:0;g.lineTo(X(x),y+h+d);}g.closePath();g.fill();g.stroke();
+    }else if(es&&es.b===b&&es.tipo==='rotta'&&es.causa!=='nave'){ // spezzata
+      const m=es.x;g.save();g.translate(X(b.x),y);g.rotate(.2);g.beginPath();g.rect(0,0,(m-b.x)*s,h);g.fill();g.stroke();g.restore();
+      g.save();g.translate(X(b.x2),y);g.rotate(-.2);g.beginPath();g.rect(-(b.x2-m)*s,0,(b.x2-m)*s,h);g.fill();g.stroke();g.restore();
+    }else{rr(X(b.x),y,b.len*s,h,3);g.fill();g.stroke();}
+  });
+  if(modo==='mini')return;
+  an.spans.forEach(sp=>{ // parentesi: quanto è lungo il pezzo in aria
+    if(sp.luce<60)return;const ok=sp.ok,col=ok?'#43A047':'#E2543B',yy=Y(-70);
+    if(modo==='cade'&&ok)return;
+    linea(col,5);g.beginPath();g.moveTo(X(sp.a),yy);g.lineTo(X(sp.c),yy);g.moveTo(X(sp.a),yy-12);g.lineTo(X(sp.a),yy+12);g.moveTo(X(sp.c),yy-12);g.lineTo(X(sp.c),yy+12);g.stroke();});
+  if(modo==='ok'){
+    let gv=null;an.spans.forEach(sp=>{if(sp.F&&(!gv||sp.luce/sp.Lm>gv.luce/gv.Lm))gv=sp;});
+    an.sost.forEach(t=>{const x=X(t.x),y1=t.t==='riva'||t.t==='roccia'?Y(70):Y(t.t==='triangolo'?-30:70);freccia(x,y1,x,Y(24),'#2E9E48',7);});
+    if(gv){const x=X((gv.a+gv.c)/2);freccia(x,Y(-175),x,Y(-6),'#E2543B',9);
+      g.fillStyle='#5A5F66';linea('#2C2C2C',3);rr(x-26,Y(-205)-4,52,36,8);g.fill();g.stroke();
+      cerchio(X(gv.a)+(X(gv.c)-X(gv.a))/2,Y(-70),16,'#43A047','#2C2C2C',3);linea('#fff',5);g.beginPath();g.moveTo(X((gv.a+gv.c)/2)-8,Y(-70));g.lineTo(X((gv.a+gv.c)/2)-2,Y(-62));g.lineTo(X((gv.a+gv.c)/2)+9,Y(-80));g.stroke();}
+  }else if(modo==='cade'&&es){
+    const x=X(es.x);
+    const sp=an.spans.find(q=>!q.ok&&es.x>=q.a-1&&es.x<=q.c+1);
+    if(sp){g.fillStyle='rgba(255,195,0,.35)';g.fillRect(X(sp.a),Y(-30),X(sp.c)-X(sp.a),Y(110)-Y(-30));}
+    freccia(x,Y(-175),x,Y(-6)+(es.tipo==='pancia'?64*s:0),'#E2543B',9);
+    g.fillStyle='#5A5F66';linea('#2C2C2C',3);rr(x-26,Y(-205)-4,52,36,8);g.fill();g.stroke();
+    const dis=(px,py,t)=>{ // sostegno suggerito (tratteggiato) con frecce verdi
+      g.setLineDash([9,7]);linea('#2E9E48',5);
+      if(t==='pilastro'){rr(px-19*s,Y(0)+4,38*s,fondo-Y(0)-8,3);g.stroke();}
+      g.setLineDash([]);freccia(px,Y(80),px,Y(26),'#2E9E48',7);cerchio(px,Y(100)+10,15,'#FFC300','#2C2C2C',3);};
+    if(es.causa==='lunga'||es.causa==='lontano'){const mx=X(es.a+(es.c-es.a)/2);dis(mx,0,Lv.fondo&&Lv.fondo.length?'pilastro':'braccia');}
+    if(es.causa==='giunto'){dis(X(es.x),0,'pilastro');}
+    if(es.causa==='debole'){g.setLineDash([9,7]);linea('#2E9E48',5);const b=es.b;rr(X(b.x),Y(b.dy||0)+traveForma(b).h*s+2,b.len*s,traveForma(b).h*s,3);g.stroke();g.setLineDash([]);cerchio(X((b.x+b.x2)/2),Y((b.dy||0)+36),17,'#2E9E48','#2C2C2C',3);linea('#fff',5);g.beginPath();g.moveTo(X((b.x+b.x2)/2)-8,Y((b.dy||0)+36));g.lineTo(X((b.x+b.x2)/2)+8,Y((b.dy||0)+36));g.moveTo(X((b.x+b.x2)/2),Y((b.dy||0)+36)-8);g.lineTo(X((b.x+b.x2)/2),Y((b.dy||0)+36)+8);g.stroke();}
+    if(es.causa==='buco'){linea('#E2543B',9);g.beginPath();g.moveTo(x-24,Y(-12));g.lineTo(x+24,Y(48));g.moveTo(x+24,Y(-12));g.lineTo(x-24,Y(48));g.stroke();}
+    if(es.causa==='nave'||es.causa==='asta'){linea('#E2543B',9);g.beginPath();g.moveTo(x-26,Y(80));g.lineTo(x+26,Y(140));g.moveTo(x+26,Y(80));g.lineTo(x-26,Y(140));g.stroke();}
+  }
+}
+function ingegnereFaccia(x,y,r,parla){
+  g.save();g.translate(x,y);
+  g.fillStyle='#F28C28';linea('#2C2C2C',4);rr(-r*.8,r*.85,r*1.6,r*.9,12);g.fill();g.stroke();
+  cerchio(0,0,r,'#F5C9A0','#2C2C2C',4);
+  g.fillStyle='#FFC300';linea('#2C2C2C',4);g.beginPath();g.arc(0,-r*.1,r*1.02,Math.PI,0);g.closePath();g.fill();g.stroke();
+  rr(-r*1.2,-r*.15,r*2.4,r*.22,6);g.fill();g.stroke();
+  cerchio(-r*.34,r*.12,r*.1,'#2C2C2C');cerchio(r*.34,r*.12,r*.1,'#2C2C2C');
+  linea('#2C2C2C',4);g.beginPath();
+  if(parla)g.ellipse(0,r*.5,r*.2,r*.05+Math.abs(Math.sin(tempo*12))*r*.16,0,0,7);else g.arc(0,r*.38,r*.25,.2,Math.PI-.2);
+  g.stroke();g.restore();
+}
+function disegnaIng(dt){
+  if(!ing)return;
+  ing.t+=dt;ing.capT+=dt;ing.prossima-=dt;
+  if(!ing.fine&&ing.prossima<=0){ing.i++;
+    if(ing.i>=ing.righe.length){ing.fine=true;}
+    else{const k=ing.righe[ing.i];ing.cap=ING_T[k];ing.capT=0;const d=ING_VOCE?dì('v_ing_'+k,1):0;ing.prossima=(d||Math.max(2.2,ING_T[k].length*.06))+.5;}}
+  const k=Math.min(1,ing.t*4),sc=.9+.1*(k<1?k*1.1:1);
+  g.fillStyle=`rgba(36,54,74,${.55*k})`;g.fillRect(0,0,W,H);
+  g.save();g.translate(W/2,H/2);g.scale(sc,sc);g.translate(-W/2,-H/2);g.globalAlpha=k;
+  g.fillStyle='#FFFFFF';linea('#2C2C2C',6);rr(110,100,1060,590,30);g.fill();g.stroke();
+  g.fillStyle='#FFC300';rr(110,100,1060,16,8);g.fill();
+  ingegnereFaccia(210,220,52,ing.i>=0&&!ing.fine);
+  // fumetto con la frase
+  g.fillStyle='#F7F7F7';linea('#2C2C2C',4);rr(300,138,830,112,22);g.fill();g.stroke();
+  g.beginPath();g.moveTo(300,190);g.lineTo(278,206);g.lineTo(302,214);g.closePath();g.fillStyle='#F7F7F7';g.fill();
+  g.fillStyle='#2C2C2C';g.font='900 31px system-ui,sans-serif';
+  const par=(ing.cap||'').split(' '),righe=[];let r='';par.forEach(w=>{const pr=r?r+' '+w:w;if(g.measureText(pr).width>780&&r){righe.push(r);r=w;}else r=pr;});righe.push(r);
+  righe.slice(0,3).forEach((t,i)=>g.fillText(t,322,176+i*38-(righe.length>2?10:0)));
+  // il ponte, con le frecce
+  g.save();g.beginPath();g.rect(125,262,1030,410);g.clip();
+  strati();const modo=ing.modo;
+  const sp=(L.xR-L.xL)+260,s=Math.min(1,1000/sp*1.0);
+  schema(ing.an,L,pezzi,640,500,s*.92,modo);g.restore();
+  if(L.budget!=null&&ing.modo==='ok'&&L.tipo!=='riconosci'){const sp=costoTotale(pezzi);for(let i=0;i<L.budget;i++)moneta(170+i*36,636,13,i<sp);} // i gettoni rimasti
+  // pulsante
+  const bx=1090,by=620;bottoni.push({id:'ing',x:bx,y:by,r:46});
+  const acceso=ing.fine||ing.t>2.5,p=acceso?1+.06*Math.sin(tempo*5):1;
+  if(acceso){g.fillStyle=`rgba(255,195,0,${.4+.3*Math.sin(tempo*5)})`;g.beginPath();g.arc(bx,by,46*p+12,0,7);g.fill();}
+  cerchio(bx,by,46*p,ing.btn==='avanti'?'#43A047':'#2E86DE','#2C2C2C',4);g.fillStyle='#fff';g.save();g.translate(bx,by);(ing.btn==='avanti'?icoPlay:icoRifai)(46*p);g.restore();
+  g.restore();
+}
+
 // ---------- ciclo ----------
 let prima=performance.now();
-function ciclo(t){const dt=Math.min(.05,(t-prima)/1000);prima=t;scossa=Math.max(0,scossa-dt);zoomT=(avviso&&(fase==='cammina'||fase==='cade'))?1.18:1;zoom+=(zoomT-zoom)*Math.min(1,dt*5);aggiorna(dt*lento);disegna();effetti(dt);emozioneUI(dt);requestAnimationFrame(ciclo);}
+function ciclo(t){const dt=Math.min(.05,(t-prima)/1000);prima=t;scossa=Math.max(0,scossa-dt);zoomT=(avviso&&(fase==='cammina'||fase==='cade'))?1.18:1;zoom+=(zoomT-zoom)*Math.min(1,dt*5);aggiorna(dt*lento);strati();disegna();effetti(dt);disegnaIng(dt);emozioneUI(dt);scosseMon=Math.max(0,scosseMon-dt);requestAnimationFrame(ciclo);}
 caricaLivello(Math.max(0,Math.min(LIVELLI.length-1,(parseInt((new URLSearchParams(location.search)).get('livello'))||1)-1)));
 requestAnimationFrame(ciclo);
 
 // per le prove automatiche
-window.__ponti={forzaFesta(n){window.__forzaFesta=n;},get fase(){return fase},get chiY(){return chi.y},get festaT(){return festaT},get pronto(){return !chi.entra},avvia(){avviato=true},get log(){return window.__log},get liv(){return liv},get pezzi(){return pezzi},get esito(){return esito},caricaLivello,simula,
+window.__ponti={forzaFesta(n){window.__forzaFesta=n;},get fase(){return fase},get chiY(){return chi.y},get festaT(){return festaT},get pronto(){return !chi.entra},avvia(){avviato=true},get log(){return window.__log},get liv(){return liv},get pezzi(){return pezzi},get esito(){return esito},get ing(){return ing},get L(){return L},get fatti(){return fatti},caricaLivello,simula,analisi,apriIng,chiudiIng,applicaCand,chiaviVittoria,chiaviFallimento,costoTotale,
   posa(i,x){const p=pezzi[i];p.posto=true;p.x=x;p.x2=x+(p.len||0);haTrascinato=true;},prova,velocita(k){const old=aggiorna;}};
 </script>
 </body>
