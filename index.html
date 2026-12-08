@@ -812,10 +812,19 @@ function meteoUpdate(dt){
 }
 // ---------- sorprese dall'acqua (utente 8/12/2026): ogni tanto, non sempre, esce qualcosa dall'acqua; mai la stessa due volte di fila ----------
 let emerge=null, emBag=[], emRoll={}, emUltimo='';
+// quanto spazio in acqua occupa ogni sorpresa a destra e a sinistra del suo punto (utente 8/12/2026: «non c'è spazio per una balena in un laghetto così piccolo… esce dal terreno»)
+const EM_EXT={pesce:[-60,340],nessie:[-176,170],balena:[-115,115],polpo:[-122,122],periscopio:[-12,46]};
+function emFit(tipo,xL,xR){const e=EM_EXT[tipo];return (e[1]-e[0])+40<=xR-xL;} // ci sta solo se la sua larghezza + 20 per lato entra tra le due rive
 function emergeNuovo(){
-  if(!emBag.length){emBag=['pesce','nessie','balena','polpo','periscopio'].sort(()=>Math.random()-.5);if(emBag[emBag.length-1]===emUltimo)emBag.reverse();}
-  const tipo=window.__forzaEmerge||emBag.pop();emUltimo=tipo;
-  let x=L.xL+100+Math.random()*(L.xR-L.xL-200);if(Math.abs(x-croc.x)<170)x=x<W/2?x+280:x-280;
+  const tutti=['pesce','nessie','balena','polpo','periscopio'].filter(t=>emFit(t,L.xL,L.xR));
+  emBag=emBag.filter(t=>tutti.includes(t));
+  if(!emBag.length){emBag=tutti.slice().sort(()=>Math.random()-.5);if(emBag.length>1&&emBag[emBag.length-1]===emUltimo)emBag.reverse();}
+  const tipo=window.__forzaEmerge&&emFit(window.__forzaEmerge,L.xL,L.xR)?window.__forzaEmerge:emBag.pop();emUltimo=tipo;
+  const ex=EM_EXT[tipo],lo=L.xL+20-ex[0],hi=L.xR-20-ex[1];let x=(lo+hi)/2;
+  const ostacoli=(L.rocce||[]).concat(pezzi.filter(b=>b.posto&&['pilastro','braccia','triangolo'].includes(b.t)).map(b=>b.x)),mez=(ex[1]-ex[0])/2,cen=(ex[0]+ex[1])/2;
+  let best=-1,trovato=false; // sempre tra le rive, mai sopra pilastri e rocce, il più lontano possibile dal coccodrillo
+  for(let i=0;i<40;i++){const c=lo+Math.random()*(hi-lo),m=c+cen,libero=Math.min(1e9,...ostacoli.map(o=>Math.abs(m-o)-mez-30))>=0,cd=Math.abs(m-croc.x);if(libero&&cd>best){best=cd;x=c;trovato=true;}}
+  if(!trovato&&tipo!=='periscopio')return; // niente posto libero: questa volta non esce niente
   emerge={tipo,x,t:0,d:tipo==='pesce'?1.7:4.8};onde.push({x,t:0});S.splat();}
 function emergeUpdate(dt){
   if((fase==='cammina'||fase==='festa')&&!emerge){
@@ -823,7 +832,7 @@ function emergeUpdate(dt){
     r.t+=dt;if(r.ok&&!r.fatto&&r.t>=r.at){r.fatto=1;emergeNuovo();}}
   if(!emerge)return;const e=emerge;e.t+=dt;const k=e.t/e.d;if(k>=1){emerge=null;return;}
   const gr=Math.min(1,k*5,(1-k)*5),x=e.x;let parla=null;
-  g.save();g.beginPath();g.rect(0,0,W,WATER+8);g.clip();
+  g.save();g.beginPath();g.rect(L.xL,0,L.xR-L.xL,WATER+8);g.clip(); // mai fuori dalle due rive: dentro il terreno non si disegna niente
   if(e.tipo==='pesce'){const px=x+k*300,py=WATER-Math.sin(Math.PI*k)*240,ang=Math.atan(-240*Math.PI*Math.cos(Math.PI*k)/300);
     g.translate(px,py);g.rotate(ang);el(0,0,36,19,'#FF9800');tri([[-30,0],[-54,-17],[-54,17]],'#F57C00');el(6,2,16,8,'#FFE0B2');pu(20,-5,3.2);
     if(k>.93&&!e.s){e.s=1;onde.push({x:px,t:0});S.splat();scritta('PLUF!',px,WATER-120,'#2E86DE');}}
@@ -1414,7 +1423,7 @@ caricaLivello(Math.max(0,Math.min(LIVELLI.length-1,(parseInt((new URLSearchParam
 requestAnimationFrame(ciclo);
 
 // per le prove automatiche
-window.__ponti={forzaFesta(n){window.__forzaFesta=n;},forzaMeteorite(){window.__forzaMeteorite=1;},get fase(){return fase},get chiY(){return chi.y},get festaT(){return festaT},get pronto(){return !chi.entra},avvia(){avviato=true},get log(){return window.__log},get liv(){return liv},get pezzi(){return pezzi},get esito(){return esito},get ing(){return ing},get L(){return L},get fatti(){return fatti},caricaLivello,simula,analisi,apriIng,chiudiIng,applicaCand,chiaviVittoria,chiaviFallimento,costoTotale,
+window.__ponti={forzaFesta(n){window.__forzaFesta=n;},forzaMeteorite(){window.__forzaMeteorite=1;},get fase(){return fase},get chiY(){return chi.y},get festaT(){return festaT},get pronto(){return !chi.entra},avvia(){avviato=true},get log(){return window.__log},get liv(){return liv},get pezzi(){return pezzi},get esito(){return esito},get ing(){return ing},emergeNuovo,get emerge(){return emerge},set emerge(v){emerge=v},EM_EXT,emFit,get L(){return L},get fatti(){return fatti},caricaLivello,simula,analisi,apriIng,chiudiIng,applicaCand,chiaviVittoria,chiaviFallimento,costoTotale,
   posa(i,x){const p=pezzi[i];p.posto=true;p.x=x;p.x2=x+(p.len||0);haTrascinato=true;},prova,velocita(k){const old=aggiorna;}};
 </script>
 </body>
