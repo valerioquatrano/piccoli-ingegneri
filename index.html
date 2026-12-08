@@ -229,8 +229,8 @@ function dì(k,vol=1,rate=1){
 }
 async function caricaSuoni(){
   const a=audio();if(!a||AUTO)return;
-  try{const ind=await (await fetch('suoni/indice.json')).json();
-    await Promise.all(Object.entries(ind).map(async([k,fs])=>{BUF[k]=[];for(const f of fs){try{const r=await fetch('suoni/'+f);BUF[k].push(await a.decodeAudioData(await r.arrayBuffer()));}catch(e){}}}));
+  try{const ind=await (await fetch('suoni/indice.json?v=20261208')).json();
+    await Promise.all(Object.entries(ind).map(async([k,fs])=>{BUF[k]=[];for(const f of fs){try{const r=await fetch('suoni/'+f+'?v=20261208');BUF[k].push(await a.decodeAudioData(await r.arrayBuffer()));}catch(e){}}}));
   }catch(e){}
   if(avviato)partiMusica();
 }
