@@ -518,7 +518,9 @@ function aggancio(p,px,py){
   if(py<DECK-170||py>WATER+60)return null;
   const sx=px-p.len/2,ex=sx+p.len,anc=[L.xL,L.xR,...L.rocce,...pezzi.filter(q=>q.posto&&q.t==='pilastro').map(q=>q.x)];
   let m=null;
-  anc.forEach(a=>{[[Math.abs(sx-a),a],[Math.abs(ex-a),a-p.len]].forEach(([d,x])=>{if(x+p.len<L.xL+20||x>L.xR-20)return;if(!m||d<m.d)m={d,x};});});
+  // precisione: la trave poggia sulle rive con 20 di sporgenza; sui sassi e sui pilastri le travi si toccano proprio lì
+  anc.forEach(a=>{const ini=a===L.xL?a-20:a,fin=a===L.xR?a+20:a;
+    [[Math.abs(sx-ini),ini],[Math.abs(ex-fin),fin-p.len]].forEach(([d,x])=>{if(x+p.len<L.xL+20||x>L.xR-20)return;if(!m||d<m.d)m={d,x};});});
   return m&&m.d<230?{x:m.x}:null;
 }
 
