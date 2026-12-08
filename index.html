@@ -13,6 +13,21 @@ canvas{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%
 <body>
 <canvas id="c" width="1280" height="720"></canvas>
 <div id="tip"></div>
+<script>/*account*//* Account unico Giochi Computer Junior (Valerio 8/12/2026): ogni gioco salva i suoi avanzamenti col nome del bambino attivo.
+   Strada A: salvataggio sul computer (localStorage, stessa origine valerioquatrano.github.io). Nessun database, nessuna email.
+   Questo pezzo va IN CIMA a ogni gioco (inline, prima degli altri script): il gioco continua a chiamare localStorage come prima. */
+(function(){
+  var CHIAVI=/^(bn-partita|bn-fatti|computer-fatti|ponti-fatti)$/;   // aggiungere qui le chiavi dei nuovi giochi
+  var A=null;try{A=localStorage.getItem('ej-attivo')}catch(e){}
+  if(!A)return;                                                     // nessun account scelto: il gioco funziona come prima (ospite)
+  var g=Storage.prototype.getItem,s=Storage.prototype.setItem,r=Storage.prototype.removeItem;
+  function m(k){return CHIAVI.test(k)?k+'@'+A:k}
+  Storage.prototype.getItem=function(k){return g.call(this,this===localStorage?m(k):k)};
+  Storage.prototype.setItem=function(k,v){return s.call(this,this===localStorage?m(k):k,v)};
+  Storage.prototype.removeItem=function(k){return r.call(this,this===localStorage?m(k):k)};
+  window.EJ={attivo:A,chiavi:CHIAVI};
+})();
+</script>
 <script>
 'use strict';
 // ===== I piccoli ingegneri: ponti 2D per bambini di 6 anni =====
