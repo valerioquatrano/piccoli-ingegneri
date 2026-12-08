@@ -168,7 +168,7 @@ function caricaLivello(n){
   pezzi=L.pezzi.map((p,i)=>({...p,id:i,posto:false,x:0,x2:0}));ing=null;contaPosa=0;candSel=0;
   (L.pre||[]).forEach(r=>{const p=pezzi[r.i];p.posto=true;p.x=r.x;p.x2=r.x+(p.len||0);p.ord=++contaPosa;});
   if(L.tipo==='riconosci')applicaCand(0);
-  fase='costruisci'; esito=null; cadute=0; scritte=[]; particelle=[]; palloncini=[]; fumi=[]; ospiti=[];
+  fase='costruisci'; esito=null; cadute=0; scritte=[]; particelle=[]; palloncini=[]; fumi=[]; ospiti=[]; emRoll={}; emerge=null;
   chi={x:L.xL-150,y:DECK,vy:0,rot:0,bagnato:0,dorme:false,faccia:0,salto:0,vx:0};
   croc={x:(L.xL+L.xR)/2,bocca:0,su:0,sbuffo:0,vai:(L.xL+L.xR)/2};
   paperelle=[0,1,2].map(i=>({x:L.xL+70+i*((L.xR-L.xL-140)/2),y:WATER,ola:0}));
@@ -475,7 +475,10 @@ const HUM={
  cavaliere:{m:'#78909C',p:'#546E7A',h:'elmo',o:'bandiera'},
  ninja:{m:'#2C2C2C',p:'#2C2C2C',h:'ninja',o:null},
  trombettista:{m:'#1E88E5',p:'#F7F7F7',h:'berretto',o:'tromba'},
- idraulico:{m:'#1565C0',p:'#1565C0',h:'casco2',o:'sturalavandini'}
+ idraulico:{m:'#1565C0',p:'#1565C0',h:'casco2',o:'sturalavandini'},
+ corridore:{m:'#FF7043',p:'#37474F',h:'fascia',o:null},
+ portabandiera:{m:'#43A047',p:'#2C2C2C',h:'berretto',o:'bandiera'},
+ viaggiatore:{m:'#6D4C41',p:'#455A64',h:'capelli',o:'valigetta'}
 };
 function umano(n,t,cam){
   const d=HUM[n],sw=cam?Math.sin(t*9):0,pelle='#F5CBA7';
@@ -807,8 +810,41 @@ function meteoUpdate(dt){
     for(let i=0;i<8;i++)particelle.push({x:m.x1+(Math.random()-.5)*60,y:DECK-10,sale:1,vs:.6+Math.random()*.8,k:Math.random()*6,t:0,r:12+Math.random()*10,c:'rgba(140,140,140,.7)',v:1});
   }else if(m.t>m.d+.4)meteo=null;
 }
+// ---------- sorprese dall'acqua (utente 8/12/2026): ogni tanto, non sempre, esce qualcosa dall'acqua; mai la stessa due volte di fila ----------
+let emerge=null, emBag=[], emRoll={}, emUltimo='';
+function emergeNuovo(){
+  if(!emBag.length){emBag=['pesce','nessie','balena','polpo','periscopio'].sort(()=>Math.random()-.5);if(emBag[emBag.length-1]===emUltimo)emBag.reverse();}
+  const tipo=window.__forzaEmerge||emBag.pop();emUltimo=tipo;
+  let x=L.xL+100+Math.random()*(L.xR-L.xL-200);if(Math.abs(x-croc.x)<170)x=x<W/2?x+280:x-280;
+  emerge={tipo,x,t:0,d:tipo==='pesce'?1.7:4.8};onde.push({x,t:0});S.splat();}
+function emergeUpdate(dt){
+  if((fase==='cammina'||fase==='festa')&&!emerge){
+    const r=emRoll[fase]||(emRoll[fase]={ok:window.__forzaEmerge?true:Math.random()<(fase==='festa'?.5:.25),at:.8+Math.random()*2.5,t:0});
+    r.t+=dt;if(r.ok&&!r.fatto&&r.t>=r.at){r.fatto=1;emergeNuovo();}}
+  if(!emerge)return;const e=emerge;e.t+=dt;const k=e.t/e.d;if(k>=1){emerge=null;return;}
+  const gr=Math.min(1,k*5,(1-k)*5),x=e.x;let parla=null;
+  g.save();g.beginPath();g.rect(0,0,W,WATER+8);g.clip();
+  if(e.tipo==='pesce'){const px=x+k*300,py=WATER-Math.sin(Math.PI*k)*240,ang=Math.atan(-240*Math.PI*Math.cos(Math.PI*k)/300);
+    g.translate(px,py);g.rotate(ang);el(0,0,36,19,'#FF9800');tri([[-30,0],[-54,-17],[-54,17]],'#F57C00');el(6,2,16,8,'#FFE0B2');pu(20,-5,3.2);
+    if(k>.93&&!e.s){e.s=1;onde.push({x:px,t:0});S.splat();scritta('PLUF!',px,WATER-120,'#2E86DE');}}
+  if(e.tipo==='nessie'){const sw=Math.sin(e.t*2)*34,h=215*gr,hx=x+sw,hy=WATER-h;
+    el(x-95,WATER+6,46,34*gr,'#4CAF50');el(x+95,WATER+6,40,28*gr,'#4CAF50');
+    linea(K,30);g.beginPath();g.moveTo(x,WATER+10);g.quadraticCurveTo(x-30,WATER-h*.5,hx,hy);g.stroke();linea('#66BB6A',20);g.stroke();
+    el(hx+8,hy,30,21,'#66BB6A');pu(hx+14,hy-6,4);cerchio(hx+15,hy-7,1.5,'#fff');linea(K,2.5);g.beginPath();g.arc(hx+14,hy+6,8,.2,Math.PI-.2);g.stroke();
+    if(k>.2&&k<.8)parla=[hx,hy-30,'Ciao! Sono Nessie!'];}
+  if(e.tipo==='balena'){el(x,WATER+10,115,76*gr,'#3F6FA8');el(x-40,WATER-6*gr,30,16*gr,'#6FA0D8');
+    if(gr>.8){for(let i=0;i<2;i++)particelle.push({x:x+8,y:WATER-70*gr,vx:(Math.random()-.5)*3.2,vy:-9-Math.random()*4,r:7,c:'#BEE3FF',v:1});
+      if(!e.s){e.s=1;scritta('PFFFSH!',x,WATER-210,'#2E86DE');}}}
+  if(e.tipo==='polpo'){const hy=WATER-55*gr;
+    for(let i=-1;i<=1;i++){linea(K,16);g.beginPath();g.moveTo(x+i*22,WATER+10);g.quadraticCurveTo(x+i*60+Math.sin(e.t*5+i)*30,WATER-90*gr,x+i*95+Math.sin(e.t*6+i)*22,WATER-130*gr);g.stroke();linea('#B07CD6',9);g.stroke();}
+    el(x,hy,50,44,'#8E5BB8');pu(x-16,hy-6,5);pu(x+16,hy-6,5);cerchio(x-15,hy-7,2,'#fff');cerchio(x+17,hy-7,2,'#fff');
+    if(k>.2&&k<.8)parla=[x,hy-60,'Buongiorno a tutti!'];}
+  if(e.tipo==='periscopio'){const h=100*gr;g.fillStyle='#546E7A';linea(K,3);rr(x-9,WATER-h,18,h+10,4);g.fill();g.stroke();rr(x-9,WATER-h-6,44,16,5);g.fill();g.stroke();cerchio(x+31,WATER-h+2,6,'#BEE3FF',K,2);
+    if(k>.25&&k<.85)parla=[x+10,WATER-h-24,'Shhh… non ci sono!'];}
+  g.restore();
+  if(parla)fumetto(parla[0],parla[1],parla[2]);}
 function effetti(dt){
-  meteoUpdate(dt);
+  meteoUpdate(dt);emergeUpdate(dt);
   const fum=[];
   ospiti.forEach(o=>{o.t+=dt;o.x+=(o.vx||0)*dt;if(o.zig)o.y=150+Math.sin(o.t*2)*40;if(o.onda)o.y=o.base+Math.sin(o.t*3+o.ph)*o.onda;
     if(o.gag)o.gag(o,dt);
@@ -922,7 +958,7 @@ function aggiorna(dt){
 }
 function sagUnder(x){let best=0;pezzi.forEach(b=>{if(b===pancia.b&&x>b.x&&x<b.x2)best=Math.max(best,sagY(b,x));});return best;}
 function vinto(){
-  if(!sacco.length){sacco=[0,1,2,3,4,5,6,7,8,9,10,11,12].sort(()=>Math.random()-.5);if(sacco[sacco.length-1]===ultimaFesta)sacco.reverse();}
+  if(!sacco.length){sacco=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].sort(()=>Math.random()-.5);if(sacco[sacco.length-1]===ultimaFesta)sacco.reverse();}
   if(window.__forzaFesta!=null){sacco=[window.__forzaFesta];}
   festaTipo=sacco.pop();ultimaFesta=festaTipo;ospiti=[];macchie=[];
   if(festaTipo===0){S.festa();setTimeout(S.festa,600);coriandoli();fuoco(W/2-250,160);fuoco(W/2+250,160);for(let i=0;i<6;i++)palloncini.push({x:L.xR+60+i*55,y:DECK+40+i*20,c:['#E2543B','#FFC300','#2E86DE','#43A047','#F48FB1','#8E5BB8'][i],k:i});}
@@ -961,6 +997,19 @@ function vinto(){
     og('talpa',x0,{x0,vx:110,amp:0,alto:125,s:110,sotto:1,dice:[{t:3.2,txt:'Che cosa si festeggia?',d:2.4}],
       gag:(o,dt0)=>{if(o.t>=2.6&&o.sotto){o.sotto=0;o.vx=0;o.clip=1;o.y=DECK+75;S.bleep();cr(o.x,DECK,'#6D4C41');}
         if(!o.sotto&&o.clip){o.y=Math.max(DECK,o.y-dt0*220);if(o.y<=DECK){o.clip=0;}}}});}
+  const talpaOspite=(txt)=>{const x0=Math.min(L.xR+20,W-420);
+    og('talpa',x0,{x0,vx:110,amp:0,alto:125,s:110,sotto:1,dice:[{t:3.2,txt,d:2.4}],
+      gag:(o,dt0)=>{if(o.t>=2.6&&o.sotto){o.sotto=0;o.vx=0;o.clip=1;o.y=DECK+75;S.bleep();cr(o.x,DECK,'#6D4C41');}
+        if(!o.sotto&&o.clip){o.y=Math.max(DECK,o.y-dt0*220);if(o.y<=DECK){o.clip=0;}}}});};
+  if(festaTipo===13){S.f1(); // corridore del ladro d'orologio + bandiera + talpa (utente 8/12/2026)
+    og('corridore',-60,{vx:330,amp:30,f:12,dice:[{t:.5,txt:'Qualcuno ha visto il mio orologio?',d:2},{t:2.6,txt:'Mi hanno rubato l’orologio!',d:2}]});
+    og('portabandiera',-260,{vx:140,alto:150,dice:[{t:2.2,txt:'Passo con la bandiera!',d:2}]});
+    talpaOspite('Che cosa si festeggia?');}
+  if(festaTipo===14){S.f3(); // viaggiatore che aspetta il regionale + corridore + bandiera + talpa (utente 8/12/2026)
+    og('viaggiatore',-60,{vx:130,dice:[{t:1,txt:'Scusate, a che ora passa il regionale?',d:2.6}]});
+    og('corridore',-340,{vx:300,amp:30,f:12,dice:[{t:3.3,txt:'Il mio orologio! Ladro!',d:1.8}]});
+    og('portabandiera',-200,{vx:120,alto:150,dice:[{t:5.4,txt:'Il regionale? Boh!',d:1.8}]});
+    talpaOspite('Il regionale passa sotto?');}
   if(festaTipo===11){S.f1();
     [['avvocato','Confermo tutto!'],['cinese','Che bel ponte!'],['cuoco','Chi ha fame?'],['pagliaccio','Pernk pernk!'],['trombettista','Tooot! Tooooot!'],['nonno','Dov’è la dentiera?']].forEach(([e,tx],i)=>{const T=.8+i*1.1;og(e,-60-i*100,{vx:150,dice:[{t:T,txt:tx,d:1.1}],gag:o=>{if(o.t>=T&&!o.g){o.g=1;o.amp=40;['#E2543B','#FFC300','#2E86DE','#43A047'].forEach(c=>cr(o.x,DECK-110,c));if(e==='pagliaccio')S.clacson();else S.festa();}
       if(e==='nonno'&&o.t>5.8&&!o.g2){o.g2=1;S.boing();scritta('TONF!',o.x,DECK-50,'#8D6E63');}if(o.g2)o.ang=Math.min(1.5,(o.ang||0)+.08);}});});}
@@ -1032,8 +1081,9 @@ function disegna(){
     const sp=analisi().spans.filter(s=>s.luce>=60);
     if(sp.length>=2){const lun=Math.max(...sp.map(s=>s.luce));
       sp.forEach(s=>{const lungo=s.luce===lun&&sp.some(q=>q.luce<lun-15),y=DECK+(lungo?62:48),col=lungo?'#F28C28':'#3E9BE0';
-        linea('#2C2C2C',lungo?16:11);g.beginPath();g.moveTo(s.a+3,y);g.lineTo(s.c-3,y);g.moveTo(s.a+3,y-14);g.lineTo(s.a+3,y+14);g.moveTo(s.c-3,y-14);g.lineTo(s.c-3,y+14);g.stroke();
-        linea(col,lungo?10:6);g.beginPath();g.moveTo(s.a+3,y);g.lineTo(s.c-3,y);g.moveTo(s.a+3,y-12);g.lineTo(s.a+3,y+12);g.moveTo(s.c-3,y-12);g.lineTo(s.c-3,y+12);g.stroke();
+        const ins=lungo?3:(s.luce<lun-15?42:3),A=s.a+ins,C=s.c-ins; // il pezzo corto si accorcia anche nel disegno: la differenza si vede subito (utente 8/12/2026)
+        linea('#2C2C2C',lungo?16:11);g.beginPath();g.moveTo(A,y);g.lineTo(C,y);g.moveTo(A,y-14);g.lineTo(A,y+14);g.moveTo(C,y-14);g.lineTo(C,y+14);g.stroke();
+        linea(col,lungo?10:6);g.beginPath();g.moveTo(A,y);g.lineTo(C,y);g.moveTo(A,y-12);g.lineTo(A,y+12);g.moveTo(C,y-12);g.lineTo(C,y+12);g.stroke();
         if(lungo){const m=(s.a+s.c)/2;linea('#2C2C2C',4);g.fillStyle='#F28C28';
           [[m-40,-1],[m+40,1]].forEach(([ax,d])=>{g.beginPath();g.moveTo(ax+d*26,y-16);g.lineTo(ax,y);g.lineTo(ax+d*26,y+16);g.closePath();g.fill();g.stroke();});}});}}
   cassetta();purse();
@@ -1148,6 +1198,18 @@ const ING_T={ // frasi corte (utente 8/12/2026, prova del bambino: «le scritte 
  l_m:"Il pilastro in mezzo aiuta la trave sottile.",
  l_k:"Due sassi e un pilastro: il camion passa.",
  l_l:"Sasso e due pilastri: quattro pezzi corti.",
+ l_n:"Le braccia spingono su il centro della trave.", // livelli 13-24: frasi di Anna Maria (EIN-1000), 8/12/2026
+ l_o:"Braccia al centro: l'elefante passa tranquillo.",
+ l_p:"Il triangolo sopra lascia passare la nave.",
+ l_q:"Ogni giunto tra le travi ha un braccio.",
+ l_r:"Due pilastri ben distanti: tre tratti corti.",
+ l_s:"Chi salta spinge forte: servono due travi.",
+ l_t:"Il pilastro al centro fa pezzi uguali.",
+ l_u:"Trave doppia più trave sopra: forte come tre!",
+ l_v:"Il dinosauro pesa: ogni pezzo è corto.",
+ l_w:"La nave passa sotto, il triangolo regge sopra.",
+ l_x:"Braccia proprio al centro: i due pezzi uguali.",
+ l_y:"Travi forti e un pilastro: il dino passa!",
  w_limite:"Quasi al limite! Il pezzo lungo regge ancora.",
  w_leggero:"Chi è leggero ha bisogno di poco ponte.",
  w_margine:"Qui il ponte è molto sicuro!",
@@ -1170,6 +1232,12 @@ function chiaviVittoria(an){
   const k=[];
   if(liv<12&&L.tipo!=='riconosci'){ // una frase diversa per ogni livello 1-12 (scritte da Anna Maria, EIN-966, controllate)
     const lt='abcdefghijkl'[liv];k.push(lt==='j'&&!pezzi.some(b=>b.posto&&b.t==='doppia')?'l_m':'l_'+lt);return k;}
+  if(liv>=12&&liv<24){ // frase propria del livello 13-24, solo se è vera per il ponte che ha vinto (altrimenti resta quella generica)
+    const has=t=>an.sost.some(s=>s.t===t),np=an.sost.filter(s=>s.t==='pilastro').length;
+    const LN=[['n',has('braccia')],['o',has('braccia')],['p',has('triangolo')],['q',has('braccia')],['r',np>=2],['s',np>=1&&an.spans.some(s=>s.F>=2)],
+      ['t',np>=1],['u',an.spans.some(s=>s.F>=3)],['v',np>=2],['w',has('triangolo')],['x',has('braccia')],['y',np>=1]][liv-12];
+    if(LN&&LN[1]){if(L.tipo==='riconosci')k.push('r_regge');k.push('l_'+LN[0]);return k;}
+  }
   if(L.tipo==='riconosci')k.push('r_regge');
   const giunti=an.sost.some(s=>s.t==='braccia'&&pezzi.some(b=>b.posto&&(b.t==='trave'||b.t==='doppia')&&(Math.abs(b.x-s.x)<5||Math.abs(b.x2-s.x)<5)&&!pezzi.some(c=>c!==b&&c.posto&&(c.t==='trave'||c.t==='doppia')&&c.x<s.x-5&&c.x2>s.x+5)));
   if(giunti)k.push('w_giunti');
