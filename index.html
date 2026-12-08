@@ -170,14 +170,14 @@ function camminaEmozione(dt){
   if(chiave()==='elefante'){passoT-=dt;if(passoT<=0){passoT=.55;dì('passo_elefante',.7);scossa=Math.max(scossa,.18);}}
 }
 function cadutaEmozione(){
-  lento=1;reazione('urlo');dì('fischio_caduta',.8);dì('folla_ooh',.9);scossa=Math.max(scossa,.6);
+  lento=1;reazione('urlo');dì('boom_ponte',.9);cr(chi.x,DECK,'#A0693A');cr(chi.x,DECK,'#C58B4E');cr(chi.x,DECK-20,'#FFC300');scritta('CRAC!',Math.min(Math.max(chi.x-120,200),W-300),DECK-130,'#E2543B');dì('fischio_caduta',.8);dì('folla_ooh',.9);scossa=Math.max(scossa,.95);
   scritta('AAAAAH!',Math.min(Math.max(chi.x,260),W-260),DECK-210,'#FFC300');
   if(L.chi==='nonna'&&chi.uova){chi.uova=false;for(let i=0;i<5;i++)uova.push({x:chi.x+20,y:chi.y-90,vx:(Math.random()-.2)*320,vy:-520-Math.random()*320,t:0,giu:0});}
 }
-function bagnoEmozione(){reazione('brr');}
+function bagnoEmozione(){reazione('brr');setTimeout(()=>{if(fase==='bagno'){dì('burp',.9);scritta('BURP!',croc.x,WATER-170,'#8BC34A');fumi.push({x:croc.x+60,y:WATER-30,t:0});cr(croc.x,WATER-30,'#8BC34A');}},1500);}
 function vittoriaEmozione(){
   dì('vittoria',.9);setTimeout(()=>dì('coro',.85),300);setTimeout(()=>{if(fase==='festa')reazione('bravo');},900);
-  setTimeout(()=>{if(fase==='festa')dì('trombetta',.6);},1500);setTimeout(()=>{if(fase==='festa')dì('v_ingegnere_bravo',1);},4800);
+  setTimeout(()=>{if(fase==='festa')dì('trombetta',.6);},1500);setTimeout(()=>{if(fase==='festa'){dì('burp',.8);scritta('BURP!',croc.x,WATER-170,'#8BC34A');fumi.push({x:croc.x+60,y:WATER-30,t:0});}},2600);setTimeout(()=>{if(fase==='festa')dì('v_ingegnere_bravo',1);},4800);
   scritta('EVVIVA!',W/2,DECK-240,'#43A047');
   if(L.chi==='nonna')for(let i=0;i<4;i++)pulcini.push({x:Math.min(L.xR+70+i*48,W-40),t:-i*.15,s:0});
 }
@@ -621,7 +621,7 @@ function aggiorna(dt){
   }
   if(chi.salto>0||chi.vs){chi.vs=(chi.vs||0)-dt*900;chi.salto=Math.max(0,chi.salto+chi.vs*dt);if(chi.salto===0)chi.vs=0;}
   if(fase==='cammina'){
-    const v=L.chi==='camion'?150:L.chi==='nonna'?170:130;
+    const v=(L.chi==='camion'?150:L.chi==='nonna'?170:130)*1.3;
     chi.x+=v*dt; camminaEmozione(dt); if(Math.random()<dt*6&&L.chi!=='camion'&&L.chi!=='nonna')S.passo();
     if(L.chi==='camion'){mot-=dt;if(mot<=0){mot=.13;S.motore();}}
     croc.x+=(croc.vai-croc.x)*dt*1.5;
