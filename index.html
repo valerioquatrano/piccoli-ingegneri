@@ -131,9 +131,9 @@ const LIVELLI=[
    [{t:'doppia',len:560,x:360},{t:'pilastro',x:640}],
    [{t:'doppia',len:560,x:360},{t:'pilastro',x:510}],
    [{t:'doppia',len:560,x:360},{t:'pilastro',x:510},{t:'pilastro',x:770}]]},
- {xL:320,xR:960,chi:'em',ico:'elefante',peso:3,pezzi:[{t:'doppia',len:700},{t:'trave',len:700},{t:'pilastro'},{t:'pilastro'}],rocce:[640],fondo:[480,800],budget:4},
+ {xL:320,xR:960,chi:'em',ico:'elefante',peso:3,pezzi:[{t:'doppia',len:700},{t:'trave',len:700},{t:'pilastro'},{t:'pilastro'}],rocce:[640],fondo:[480,800],budget:4,pila:true},
  {xL:260,xR:1020,chi:'em',ico:'dino',peso:3,pezzi:[{t:'doppia',len:800},{t:'trave',len:300},{t:'trave',len:300},{t:'pilastro'},{t:'pilastro'},{t:'pilastro'}],rocce:[640],fondo:[450,830],budget:6},
- {xL:320,xR:960,chi:'em',ico:'unicorno',peso:2,pezzi:[{t:'doppia',len:700},{t:'trave',len:700},{t:'triangolo'},{t:'braccia'}],rocce:[],fondo:[],apici:[640],budget:5,nave:true},
+ {xL:320,xR:960,chi:'em',ico:'unicorno',peso:2,pezzi:[{t:'doppia',len:700},{t:'triangolo'},{t:'braccia'}],rocce:[],fondo:[],apici:[640],budget:5,nave:true},
  {xL:380,xR:900,chi:'em',ico:'autobus',peso:3,pezzi:[],rocce:[],fondo:[],apici:[560,640],tipo:'riconosci',cand:[
    [{t:'doppia',len:560,x:360},{t:'braccia',x:560}],
    [{t:'doppia',len:560,x:360},{t:'braccia',x:640}],
@@ -915,7 +915,7 @@ function vinto(){
     og('equilibrista',-150,{vx:120,amp:0,alto:165,dice:[{t:3.4,txt:'Aiutatemi! Sto per perdere l’equilibrio!',d:2.4},{t:5.9,txt:'Ahia… sto bene!',d:2}],
       gag:o=>{if(!o.g)o.ang=Math.sin(o.t*4)*.16*Math.min(1,o.t/4);if(o.t>5.6&&!o.g){o.g=1;o.vx=0;S.boing();scritta('BOING!',o.x,DECK-50,'#2E86DE');}if(o.g){o.ang=Math.min(1.45,(o.ang||0)+.06);}}});}
   if(festaTipo===8){S.f1();
-    og('cinese',-60,{vx:150,dice:[{t:.8,txt:'Ni hao! Che bello!',d:1.9},{t:2.8,txt:'Wow! Che divertente!',d:1.8}]});
+    og('cinese',-60,{vx:150,dice:[{t:.8,txt:'Che bel ponte!',d:1.9},{t:2.8,txt:'Wow! Che divertente!',d:1.8}]});
     og('cuoco',-300,{vx:130,dice:[{t:4.4,txt:'Pizza fresca!',d:1.6},{t:6.3,txt:'Ehi! Era per il tavolo!',d:2}],gag:o=>{if(o.t>5.6&&!o.pt&&o.g)o.pt=1;if(o.t>5.1&&!o.g){o.g=1;ospiti.push({ico:'pizza',x:o.x+70,y:-40,base:DECK-150,cade:1,vy:0,s:150,splat:1,nochi:1,c1:'#F9A825',c2:'#E53935',sx:'PLAF!',t:0});}}});
     og('idraulico',-330,{vx:170,dice:[{t:8.6,txt:'Qualcuno ha chiamato l’idraulico?',d:2.4}]});}
   if(festaTipo===9){S.splat();
@@ -933,7 +933,7 @@ function vinto(){
       gag:(o,dt0)=>{if(o.t>=2.6&&o.sotto){o.sotto=0;o.vx=0;o.clip=1;o.y=DECK+75;S.bleep();cr(o.x,DECK,'#6D4C41');}
         if(!o.sotto&&o.clip){o.y=Math.max(DECK,o.y-dt0*220);if(o.y<=DECK){o.clip=0;}}}});}
   if(festaTipo===11){S.f1();
-    [['avvocato','Confermo tutto!'],['cinese','Ni hao! Ni hao!'],['cuoco','Chi ha fame?'],['pagliaccio','Pernk pernk!'],['trombettista','Tooot! Tooooot!'],['nonno','Dov’è la dentiera?']].forEach(([e,tx],i)=>{const T=.8+i*1.1;og(e,-60-i*100,{vx:150,dice:[{t:T,txt:tx,d:1.1}],gag:o=>{if(o.t>=T&&!o.g){o.g=1;o.amp=40;['#E2543B','#FFC300','#2E86DE','#43A047'].forEach(c=>cr(o.x,DECK-110,c));if(e==='pagliaccio')S.clacson();else S.festa();}
+    [['avvocato','Confermo tutto!'],['cinese','Che bel ponte!'],['cuoco','Chi ha fame?'],['pagliaccio','Pernk pernk!'],['trombettista','Tooot! Tooooot!'],['nonno','Dov’è la dentiera?']].forEach(([e,tx],i)=>{const T=.8+i*1.1;og(e,-60-i*100,{vx:150,dice:[{t:T,txt:tx,d:1.1}],gag:o=>{if(o.t>=T&&!o.g){o.g=1;o.amp=40;['#E2543B','#FFC300','#2E86DE','#43A047'].forEach(c=>cr(o.x,DECK-110,c));if(e==='pagliaccio')S.clacson();else S.festa();}
       if(e==='nonno'&&o.t>5.8&&!o.g2){o.g2=1;S.boing();scritta('TONF!',o.x,DECK-50,'#8D6E63');}if(o.g2)o.ang=Math.min(1.5,(o.ang||0)+.08);}});});}
   ['uc1','uc2','uc3'].forEach((e,i)=>ospiti.push({ico:e,x:-60-i*130,y:110+i*45,base:110+i*45,vx:300,s:150,onda:22,ph:i*2,t:0,life:14}));
   if(festaTipo<6)ospiti.push({ico:'rana',x:-80,y:DECK,base:DECK,vx:240,s:120,amp:55,f:5,ph:0,rot:.15,t:0,life:14,rana:1});
@@ -1048,7 +1048,7 @@ cv.addEventListener('pointerdown',e=>{
   {const q=pos(e);if(Math.hypot(q.x-44,q.y-(H-44))<30){MUTO=!MUTO;if(musicaG)musicaG.gain.value=MUTO?0:.28;if(MUTO&&vocePrec){try{vocePrec.stop();}catch(e){}}return;}}
   ultimoClic=performance.now();if(chi.dorme){chi.dorme=false;S.boing();chi.salto=1;chi.vs=420;}
   const {x,y}=pos(e);
-  if(ing){if(Math.hypot(x-1090,y-620)<64)chiudiIng();return;}
+  if(ing){if(ing.fine&&Math.hypot(x-1090,y-620)<64)chiudiIng();return;}
   for(const b of bottoni){if(Math.hypot(x-b.x,y-b.y)<b.r+6){
     if(b.id==='prova')prova();
     else if(b.id.startsWith('cand')){if(fase==='costruisci'){applicaCand(+b.id.slice(4));S.pop();}}
@@ -1087,9 +1087,9 @@ cv.addEventListener('pointerup',e=>{
 // ---------- L'ingegnere controlla (utente 8/12/2026: «devi spiegarlo ai bambini, una volta che hanno superato il livello») ----------
 const ING_T={ // frasi corte (utente 8/12/2026, prova del bambino: «le scritte sono troppe e lunghe»): max 8 parole; la figura con le frecce dice il resto
  w_corta:"Pezzo in aria corto. Regge!",
- w_roccia:"La roccia tiene su il mezzo. Regge!",
+ w_roccia:"La roccia sostiene il ponte. Regge!",
  w_pilastro:"Il pilastro tiene su il centro.",
- w_doppia:"La trave doppia è forte. Regge!",
+ w_doppia:"La trave doppia è alta e forte!",
  w_impila:"Due travi insieme sono più forti di una!",
  w_braccia:"Le braccia tengono su il centro. Regge!",
  w_triangolo:"Il triangolo tiene su il centro.",
@@ -1100,15 +1100,16 @@ const ING_T={ // frasi corte (utente 8/12/2026, prova del bambino: «le scritte 
  r_regge:"Questo ponte regge! Guarda perché.",
  f_buco:"Qui non c'è niente! Manca una trave.",
  f_lunga:"Pezzo in aria lungo. Sostegno nel mezzo!",
+ f_lungapila:"Pezzo lungo. Metti una trave sopra l'altra!",
  f_debole:"La trave era sottile. Usa la trave doppia!",
  f_lontano:"Sostegno storto. Mettilo nel mezzo!",
  f_giunto:"Due travi si toccano. Sotto non c'è niente.",
  f_nave:"Sotto passa la nave! Usa il triangolo sopra.",
- f_asta:"Aste lunghe si piegano. Sostegno al centro!",
+ f_asta:"Aste lunghe si piegano. Punta al centro!",
  f_salta:"Attenzione: chi salta spinge il doppio!",
  f_riprova:"Riprova, piccolo ingegnere!",
 };
-const ING_VOCE=false; // le voci registrate dicevano le frasi lunghe: da rifare con ElevenLabs dopo il 28/12 (crediti finiti), intanto solo scritta e disegno
+const ING_VOCE=true; // voci ElevenLabs rifatte l'8/12/2026 sulle frasi corte (genera-suoni.py)
 let ing=null, candSel=0, contaPosa=0, scosseMon=0;
 function chiaviVittoria(an){
   const k=[];
@@ -1118,6 +1119,7 @@ function chiaviVittoria(an){
   else if(an.sost.some(s=>s.t==='braccia'))k.push('w_braccia');
   else if(an.sost.some(s=>s.t==='triangolo'))k.push('w_triangolo');
   else if(an.sost.some(s=>s.t==='pilastro'))k.push('w_pilastro');
+  else if(L.pila&&an.spans.some(s=>s.F>=3))k.push('w_impila');
   else if(pezzi.some(b=>b.posto&&b.t==='doppia'))k.push('w_doppia');
   else if(an.spans.some(s=>s.F>=2))k.push('w_impila');
   else if(an.sost.some(s=>s.t==='roccia')&&an.spans.length>1)k.push('w_roccia');
@@ -1126,7 +1128,7 @@ function chiaviVittoria(an){
   if(L.tipo!=='riconosci')k.push('w_peso');return k;
 }
 function chiaviFallimento(an){
-  const c=an.causa||'lunga';return [(L.tipo==='riconosci'?'r_bravo':null),'f_'+c,(L.salta&&['lunga','debole','lontano'].includes(c)?'f_salta':null),L.tipo==='riconosci'?null:'f_riprova'].filter(Boolean);
+  let c=an.causa||'lunga';if(c==='lunga'&&L.nave)c='nave';else if(c==='lunga'&&L.pila)c='lungapila';return [(L.tipo==='riconosci'?'r_bravo':null),'f_'+c,(L.salta&&['lunga','debole','lontano'].includes(c)?'f_salta':null),L.tipo==='riconosci'?null:'f_riprova'].filter(Boolean);
 }
 function apriIng(btn,righe,modo){
   if(ing)return;const an=analisi();bal=null;if(vocePrec){try{vocePrec.stop();}catch(e){}}
@@ -1263,7 +1265,7 @@ function disegnaIng(dt){
   if(L.budget!=null&&ing.modo==='ok'&&L.tipo!=='riconosci'){const sp=costoTotale(pezzi);for(let i=0;i<L.budget;i++)moneta(170+i*36,636,13,i<sp);} // i gettoni rimasti
   // pulsante
   const bx=1090,by=620;bottoni.push({id:'ing',x:bx,y:by,r:46});
-  const acceso=ing.fine||ing.t>2.5,p=acceso?1+.06*Math.sin(tempo*5):1;
+  const acceso=ing.fine,p=acceso?1+.06*Math.sin(tempo*5):1;
   if(acceso){g.fillStyle=`rgba(255,195,0,${.4+.3*Math.sin(tempo*5)})`;g.beginPath();g.arc(bx,by,46*p+12,0,7);g.fill();}
   cerchio(bx,by,46*p,ing.btn==='avanti'?'#43A047':'#2E86DE','#2C2C2C',4);g.fillStyle='#fff';g.save();g.translate(bx,by);(ing.btn==='avanti'?icoPlay:icoRifai)(46*p);g.restore();
   g.restore();
