@@ -29,6 +29,15 @@ const LIVELLI=[
  {xL:380,xR:900,chi:'bambina',peso:2,pezzi:[{t:'trave',len:280},{t:'trave',len:280}],rocce:[640],fondo:[]},
  {xL:380,xR:900,chi:'nonna',peso:2,pezzi:[{t:'trave',len:560},{t:'pilastro'}],rocce:[],fondo:[510,640,770],nuovo:'pilastro'},
  {xL:380,xR:900,chi:'camion',peso:3,pezzi:[{t:'trave',len:560},{t:'doppia',len:560},{t:'pilastro'}],rocce:[],fondo:[510,640,770],nuovo:'doppia'},
+ // lezione 2: livelli 5-12 (animali grossi, rocce e pilastri da scegliere con testa)
+ {xL:320,xR:960,chi:'em',ico:'🐘',giro:1,peso:3,pezzi:[{t:'doppia',len:700},{t:'pilastro'},{t:'pilastro'},{t:'pilastro'}],rocce:[],fondo:[480,640,800]},
+ {xL:330,xR:950,chi:'em',ico:'🐢',giro:1,peso:1,pezzi:[{t:'trave',len:330},{t:'trave',len:330},{t:'trave',len:200}],rocce:[640],fondo:[]},
+ {xL:320,xR:960,chi:'em',ico:'🐻',giro:0,peso:3,pezzi:[{t:'doppia',len:680},{t:'pilastro'},{t:'trave',len:300}],rocce:[600],fondo:[780]},
+ {xL:300,xR:980,chi:'em',ico:'🐄',giro:1,peso:2,pezzi:[{t:'trave',len:240},{t:'trave',len:240},{t:'trave',len:240},{t:'doppia',len:720}],rocce:[520,760],fondo:[]},
+ {xL:260,xR:1020,chi:'em',ico:'🦖',giro:1,peso:3,pezzi:[{t:'doppia',len:800},{t:'pilastro'},{t:'pilastro'},{t:'pilastro'}],rocce:[],fondo:[400,520,640,760,880]},
+ {xL:360,xR:920,chi:'em',ico:'🦄',giro:1,peso:2,pezzi:[{t:'trave',len:600},{t:'doppia',len:600},{t:'pilastro'}],rocce:[],fondo:[640]},
+ {xL:280,xR:1000,chi:'camion',peso:3,pezzi:[{t:'trave',len:740},{t:'doppia',len:740},{t:'pilastro'}],rocce:[520,760],fondo:[640]},
+ {xL:260,xR:1020,chi:'em',ico:'🚌',giro:1,peso:3,pezzi:[{t:'doppia',len:800},{t:'pilastro'},{t:'pilastro'},{t:'trave',len:200}],rocce:[640],fondo:[450,830]},
 ];
 const TOT_LIVELLI=12;
 const NOMI={trave:'Trave',doppia:'Trave doppia',pilastro:'Pilastro'};
@@ -206,7 +215,8 @@ function disegnaChi(){
   const x=chi.x,y=chi.y,cam=fase==='cammina'||fase==='festa',b=cam?Math.abs(Math.sin(tempo*10))*4:0,f=chi.faccia;
   g.save();g.translate(x,y-b-chi.salto);g.rotate(chi.rot);g.scale(1.5,1.5);
   const n=L.chi;
-  if(n==='gatto'){
+  if(n==='em'){g.font='70px serif';g.textAlign='center';if(L.giro)g.scale(-1,1);g.fillText(L.ico,0,-8);g.textAlign='left';}
+  else if(n==='gatto'){
     const c='#F28C28';linea('#2C2C2C',3);
     g.strokeStyle='#2C2C2C';g.lineWidth=7;g.beginPath();g.moveTo(-22,-20);g.quadraticCurveTo(-42,-30+Math.sin(tempo*4)*8,-36,-52);g.stroke();linea(c,4);g.stroke();
     g.fillStyle=c;linea('#2C2C2C',3);g.beginPath();g.ellipse(-4,-18,24,14,0,0,7);g.fill();g.stroke();
