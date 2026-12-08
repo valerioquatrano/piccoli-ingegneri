@@ -1095,7 +1095,7 @@ const ING_T={ // frasi corte (utente 8/12/2026, prova del bambino: «le scritte 
  w_roccia:"La roccia sostiene il ponte. Regge!",
  w_pilastro:"Il pilastro tiene su il centro.",
  w_pilastri:"I pilastri fanno pezzi corti. Regge!",
- w_pilastro1:"Il pilastro accorcia il pezzo lungo. Regge!",
+ w_pilastrosolo:"Il pilastro accorcia il pezzo lungo. Regge!",
  w_doppia:"La trave doppia è alta e forte!",
  w_impila:"Due travi insieme sono più forti di una!",
  w_braccia:"Le braccia tengono su il centro. Regge!",
@@ -1132,7 +1132,7 @@ function chiaviVittoria(an){
   else if(an.sost.some(s=>s.t==='roccia'&&Math.abs(s.x-(L.xL+L.xR)/2)<=40))k.push('w_roccia');
   else if(an.sost.some(s=>s.t==='pilastro'&&Math.abs(s.x-(L.xL+L.xR)/2)<=40))k.push('w_pilastro');
   else if(an.sost.filter(s=>s.t==='pilastro').length>=2)k.push('w_pilastri');
-  else if(an.sost.some(s=>s.t==='pilastro'))k.push('w_pilastro1');
+  else if(an.sost.some(s=>s.t==='pilastro'))k.push('w_pilastrosolo');
   else if(L.pila&&an.spans.some(s=>s.F>=3))k.push('w_impila');
   else if(pezzi.some(b=>b.posto&&b.t==='doppia'))k.push('w_doppia');
   else if(an.spans.some(s=>s.F>=2))k.push('w_impila');
