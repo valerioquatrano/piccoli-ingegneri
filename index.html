@@ -120,7 +120,7 @@ async function caricaSuoni(){
   if(avviato)partiMusica();
 }
 function partiMusica(){const a=audio();if(!a||musicaS||!BUF.musica||!BUF.musica[0])return;
-  musicaG=a.createGain();musicaG.gain.value=MUTO?0:.16;musicaS=a.createBufferSource();musicaS.buffer=BUF.musica[0];musicaS.loop=true;musicaS.connect(musicaG).connect(a.destination);musicaS.start();}
+  musicaG=a.createGain();musicaG.gain.value=MUTO?0:.28;musicaS=a.createBufferSource();musicaS.buffer=BUF.musica[0];musicaS.loop=true;musicaS.connect(musicaG).connect(a.destination);musicaS.start();}
 function vero(k,fb,vol=1,extra){return()=>{log('S.'+k);const d=dì(k,vol);if(extra)extra();if(!d&&!AUTO)fb();};}
 {const v=S;
  S.splash=vero('splash',v.splash,.9,()=>{dì('tuffo_grosso',.6);setTimeout(()=>dì('folla_ride',.8),500);});
@@ -784,7 +784,7 @@ function suChi(x,y){const h=L.chi==='camion'?170:140;return Math.abs(x-chi.x)<(L
 cv.addEventListener('pointerdown',e=>{
   audio();
   if(!avviato){avviato=true;caricaSuoni();ultimoClic=performance.now();return;}
-  {const q=pos(e);if(Math.hypot(q.x-44,q.y-(H-44))<30){MUTO=!MUTO;if(musicaG)musicaG.gain.value=MUTO?0:.16;if(MUTO&&vocePrec){try{vocePrec.stop();}catch(e){}}return;}}
+  {const q=pos(e);if(Math.hypot(q.x-44,q.y-(H-44))<30){MUTO=!MUTO;if(musicaG)musicaG.gain.value=MUTO?0:.28;if(MUTO&&vocePrec){try{vocePrec.stop();}catch(e){}}return;}}
   ultimoClic=performance.now();if(chi.dorme){chi.dorme=false;S.boing();chi.salto=1;chi.vs=420;}
   const {x,y}=pos(e);
   for(const b of bottoni){if(Math.hypot(x-b.x,y-b.y)<b.r+6){
