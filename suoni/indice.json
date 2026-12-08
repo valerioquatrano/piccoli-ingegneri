@@ -1,0 +1,200 @@
+{
+ "miao": [
+  "miao1.mp3",
+  "miao2.mp3",
+  "miao3.mp3"
+ ],
+ "fusa": [
+  "fusa1.mp3"
+ ],
+ "elefante": [
+  "elefante1.mp3",
+  "elefante2.mp3",
+  "elefante3.mp3"
+ ],
+ "passo_elefante": [
+  "passo_elefante1.mp3",
+  "passo_elefante2.mp3"
+ ],
+ "orso": [
+  "orso1.mp3",
+  "orso2.mp3"
+ ],
+ "mucca": [
+  "mucca1.mp3",
+  "mucca2.mp3"
+ ],
+ "dino": [
+  "dino1.mp3",
+  "dino2.mp3"
+ ],
+ "unicorno": [
+  "unicorno1.mp3"
+ ],
+ "tartaruga": [
+  "tartaruga1.mp3"
+ ],
+ "autobus": [
+  "autobus1.mp3"
+ ],
+ "clacson": [
+  "clacson1.mp3",
+  "clacson2.mp3"
+ ],
+ "gelataio": [
+  "gelataio1.mp3"
+ ],
+ "croc_ride": [
+  "croc_ride1.mp3",
+  "croc_ride2.mp3"
+ ],
+ "croc_morso": [
+  "croc_morso1.mp3",
+  "croc_morso2.mp3"
+ ],
+ "splash": [
+  "splash1.mp3",
+  "splash2.mp3",
+  "splash3.mp3"
+ ],
+ "crack": [
+  "crack1.mp3"
+ ],
+ "posa": [
+  "posa1.mp3",
+  "posa2.mp3"
+ ],
+ "boing": [
+  "boing1.mp3",
+  "boing2.mp3"
+ ],
+ "pulcino": [
+  "pulcino1.mp3",
+  "pulcino2.mp3"
+ ],
+ "uovo": [
+  "uovo1.mp3"
+ ],
+ "vittoria": [
+  "vittoria1.mp3"
+ ],
+ "coro": [
+  "coro1.mp3",
+  "coro2.mp3"
+ ],
+ "applauso": [
+  "applauso1.mp3"
+ ],
+ "trombetta": [
+  "trombetta1.mp3"
+ ],
+ "tromba_triste": [
+  "tromba_triste1.mp3"
+ ],
+ "urlo_gatto": [
+  "urlo_gatto1.mp3",
+  "urlo_gatto2.mp3"
+ ],
+ "urlo_elefante": [
+  "urlo_elefante1.mp3",
+  "urlo_elefante2.mp3"
+ ],
+ "urlo_orso": [
+  "urlo_orso1.mp3"
+ ],
+ "urlo_mucca": [
+  "urlo_mucca1.mp3"
+ ],
+ "urlo_dino": [
+  "urlo_dino1.mp3"
+ ],
+ "urlo_generico": [
+  "urlo_generico1.mp3"
+ ],
+ "fischio_caduta": [
+  "fischio_caduta1.mp3"
+ ],
+ "folla_ooh": [
+  "folla_ooh1.mp3",
+  "folla_ooh2.mp3"
+ ],
+ "folla_ride": [
+  "folla_ride1.mp3",
+  "folla_ride2.mp3"
+ ],
+ "folla_sollievo": [
+  "folla_sollievo1.mp3"
+ ],
+ "suspense": [
+  "suspense1.mp3"
+ ],
+ "tuffo_grosso": [
+  "tuffo_grosso1.mp3"
+ ],
+ "pia": [
+  "pia1.mp3"
+ ],
+ "stomp_scossa": [
+  "stomp_scossa1.mp3"
+ ],
+ "v_bambina_arrivo": [
+  "v_bambina_arrivo.mp3"
+ ],
+ "v_bambina_vince": [
+  "v_bambina_vince.mp3"
+ ],
+ "v_bambina_cade": [
+  "v_bambina_cade.mp3"
+ ],
+ "v_nonna_arrivo": [
+  "v_nonna_arrivo.mp3"
+ ],
+ "v_nonna_vince": [
+  "v_nonna_vince.mp3"
+ ],
+ "v_nonna_cade": [
+  "v_nonna_cade.mp3"
+ ],
+ "v_gelataio_arrivo": [
+  "v_gelataio_arrivo.mp3"
+ ],
+ "v_gelataio_vince": [
+  "v_gelataio_vince.mp3"
+ ],
+ "v_gelataio_cade": [
+  "v_gelataio_cade.mp3"
+ ],
+ "v_bambina_urlo": [
+  "v_bambina_urlo.mp3"
+ ],
+ "v_nonna_urlo": [
+  "v_nonna_urlo.mp3"
+ ],
+ "v_gelataio_urlo": [
+  "v_gelataio_urlo.mp3"
+ ],
+ "v_bambina_paura": [
+  "v_bambina_paura.mp3"
+ ],
+ "v_nonna_paura": [
+  "v_nonna_paura.mp3"
+ ],
+ "v_gelataio_paura": [
+  "v_gelataio_paura.mp3"
+ ],
+ "v_bambina_brr": [
+  "v_bambina_brr.mp3"
+ ],
+ "v_nonna_brr": [
+  "v_nonna_brr.mp3"
+ ],
+ "v_gelataio_brr": [
+  "v_gelataio_brr.mp3"
+ ],
+ "v_ingegnere_bravo": [
+  "v_ingegnere_bravo.mp3"
+ ],
+ "musica": [
+  "musica_ponti.mp3"
+ ]
+}
