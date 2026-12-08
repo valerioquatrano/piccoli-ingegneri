@@ -90,8 +90,13 @@ function analizza(Lv,pz){
   // 2b. un sostegno che divide una trave in due pezzi molto diversi (corto/lungo < 0,5) lascia l'estremo corto senza appoggio: cade «lontano» (revisione ingegnere civile 8/12/2026)
   sost.filter(s=>s.t==='pilastro'||s.t==='braccia'||s.t==='triangolo').forEach(s=>{
     const o1=info.spans.find(q=>q.sc===s),o2=info.spans.find(q=>q.sa===s);
-    if(o1&&o2&&o1.ok&&o2.ok&&o1.b&&o1.b===o2.b&&Math.min(o1.luce,o2.luce)/Math.max(o1.luce,o2.luce)<.5){const lg=o1.luce>o2.luce?o1:o2;
+    if(o1&&o2&&o1.ok&&o2.ok&&travi.some(b=>b.x<=o1.a+T&&b.x2>=o2.c-T)&&Math.min(o1.luce,o2.luce)/Math.max(o1.luce,o2.luce)<.5){const lg=o1.luce>o2.luce?o1:o2;
       cand.push({pos:(lg.a+lg.c)/2,sp:lg,e:{tipo:'pancia',x:(lg.a+lg.c)/2,b:lg.b,a:lg.a,c:lg.c,causa:'lontano'}});}});
+  { // una sola trave da riva a riva su 3 o più tratti: i tratti alle estremità devono essere simili (130 e 260 = un lato storto, EIN-967 livello 17)
+    const sp=info.spans.filter(q=>q.luce>=60&&q.ok);
+    if(sp.length>=3){const f=sp[0],l=sp[sp.length-1];
+      if(travi.some(b=>b.x<=f.a+T&&b.x2>=l.c-T)&&Math.min(f.luce,l.luce)/Math.max(f.luce,l.luce)<=.5){const lg=f.luce>l.luce?f:l;
+        cand.push({pos:(lg.a+lg.c)/2,sp:lg,e:{tipo:'pancia',x:(lg.a+lg.c)/2,b:lg.b,a:lg.a,c:lg.c,causa:'lontano'}});}}}
   // 3. le aste lunghe si piegano (braccia e triangolo)
   sost.filter(s=>s.t==='braccia'||s.t==='triangolo').forEach(s=>{
     const f=forzeAste(Lv,s.x,s.t,P);info.aste.push(Object.assign({x:s.x,t:s.t},f));
@@ -1103,6 +1108,19 @@ const ING_T={ // frasi corte (utente 8/12/2026, prova del bambino: «le scritte 
  w_giunti:"Sotto ogni giunto c'è un sostegno. Bravo ingegnere!",
  w_salta:"Chi salta spinge il doppio.",
  w_peso:"Più sei pesante, più servono sostegni.",
+ l_a:"La trave lunga tocca tutte e due le rive.",
+ l_b:"Il sasso in mezzo tiene su le travi.",
+ l_c:"Il pilastro in mezzo regge trave e uova.",
+ l_d:"Camion pesante: trave doppia e pilastro lo reggono.",
+ l_e:"Elefante grosso: tre pilastri vicini vicini.",
+ l_f:"Le due travi arrivano sopra il sasso.",
+ l_g:"Sasso e pilastro fanno pezzi corti per l'orso.",
+ l_h:"Il pezzo lungo ha la trave doppia.",
+ l_i:"Due pilastri fanno tre pezzi corti.",
+ l_j:"La trave doppia è forte: regge da sola.",
+ l_m:"Il pilastro in mezzo aiuta la trave sottile.",
+ l_k:"Due sassi e un pilastro: il camion passa.",
+ l_l:"Sasso e due pilastri: quattro pezzi corti.",
  w_limite:"Quasi al limite! Il pezzo lungo regge ancora.",
  w_leggero:"Chi è leggero ha bisogno di poco ponte.",
  w_margine:"Qui il ponte è molto sicuro!",
@@ -1124,6 +1142,8 @@ const ING_VOCE=true; // voci ElevenLabs rifatte l'8/12/2026 sulle frasi corte (g
 let ing=null, candSel=0, contaPosa=0, scosseMon=0;
 function chiaviVittoria(an){
   const k=[];
+  if(liv<12&&L.tipo!=='riconosci'){ // una frase diversa per ogni livello 1-12 (scritte da Anna Maria, EIN-966, controllate)
+    const lt='abcdefghijkl'[liv];k.push(lt==='j'&&!pezzi.some(b=>b.posto&&b.t==='doppia')?'l_m':'l_'+lt);return k;}
   if(L.tipo==='riconosci')k.push('r_regge');
   const giunti=an.sost.some(s=>s.t==='braccia'&&pezzi.some(b=>b.posto&&(b.t==='trave'||b.t==='doppia')&&(Math.abs(b.x-s.x)<5||Math.abs(b.x2-s.x)<5)&&!pezzi.some(c=>c!==b&&c.posto&&(c.t==='trave'||c.t==='doppia')&&c.x<s.x-5&&c.x2>s.x+5)));
   if(giunti)k.push('w_giunti');
