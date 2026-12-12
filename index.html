@@ -316,7 +316,7 @@ let burpPrima=false;function burpOra(){const si=!burpPrima&&Math.random()<.18;bu
 function bagnoEmozione(){reazione('brr');if(burpOra())setTimeout(()=>{if(fase==='bagno'){dì('burp',.9);scritta('BURP!',croc.x,WATER-170,'#8BC34A');fumi.push({x:croc.x+60,y:WATER-30,t:0});cr(croc.x,WATER-30,'#8BC34A');}},1500);}
 function vittoriaEmozione(){
   dì('vittoria',.9);setTimeout(()=>dì('coro',.85),300);setTimeout(()=>{if(fase==='festa')reazione('bravo');},900);
-  setTimeout(()=>{if(fase==='festa')dì('trombetta',.6);},1500);if(window.__forzaMeteorite||Math.random()<.3)setTimeout(()=>{if(fase==='festa'&&!ospiti.some(o=>o.talpa||o.gorilla||o.mostro))meteorite();},3300); // niente meteorite addosso a talpa, gorilla e mostroneif(burpOra())setTimeout(()=>{if(fase==='festa'){dì('burp',.8);scritta('BURP!',croc.x,WATER-170,'#8BC34A');fumi.push({x:croc.x+60,y:WATER-30,t:0});}},2600);setTimeout(()=>{if(fase==='festa')dì('v_ingegnere_bravo',1);},4800);
+  setTimeout(()=>{if(fase==='festa')dì('trombetta',.6);},1500);if(window.__forzaMeteorite||Math.random()<.3)setTimeout(()=>{if(fase==='festa'&&!ospiti.some(o=>o.dice||o.gorilla||o.mostro))meteorite();},3300); // niente meteorite addosso a talpa, gorilla e mostroneif(burpOra())setTimeout(()=>{if(fase==='festa'){dì('burp',.8);scritta('BURP!',croc.x,WATER-170,'#8BC34A');fumi.push({x:croc.x+60,y:WATER-30,t:0});}},2600);setTimeout(()=>{if(fase==='festa')dì('v_ingegnere_bravo',1);},4800);
   scritta('EVVIVA!',W/2,DECK-240,'#43A047');
   if(L.chi==='nonna')for(let i=0;i<4;i++)pulcini.push({x:Math.min(L.xR+70+i*48,W-40),t:-i*.15,s:0});
 }
@@ -753,7 +753,7 @@ function disegnaCroc(){ // coccodrillo buono: muso tondo, sorriso, niente denti
   g.restore();
 }
 function disegnaPaperelle(){
-  paperelle.forEach(p=>{const y=p.y+Math.sin(tempo*2+p.x)*3-p.ola;g.save();g.translate(p.x,y);
+  paperelle.forEach(p=>{const sotto=fase==='bagno'||(fase==='cade'&&chi.y>DECK);p.giu=Math.max(0,Math.min(1,(p.giu||0)+(sotto?.06:-.04)));if(p.giu>=1)return;const y=p.y+Math.sin(tempo*2+p.x)*3-p.ola+p.giu*62;g.save();g.translate(p.x,y);
     g.fillStyle='#FFD23F';linea('#2C2C2C',3);g.beginPath();g.ellipse(0,0,18,11,0,0,7);g.fill();g.stroke();
     cerchio(12,-14,9,'#FFD23F','#2C2C2C',3);g.fillStyle='#F28C28';linea('#2C2C2C',2);g.beginPath();g.moveTo(20,-14);g.lineTo(29,-11);g.lineTo(20,-9);g.closePath();g.fill();g.stroke();
     cerchio(14,-17,2.2,'#2C2C2C');if(p.ola>4){linea('#FFD23F',5);g.beginPath();g.moveTo(-4,-6);g.lineTo(-12,-22);g.stroke();}
@@ -880,7 +880,7 @@ function emergeUpdate(dt){
   if(e.tipo==='periscopio'){const h=100*gr;g.fillStyle='#546E7A';linea(K,3);rr(x-9,WATER-h,18,h+10,4);g.fill();g.stroke();rr(x-9,WATER-h-6,44,16,5);g.fill();g.stroke();cerchio(x+31,WATER-h+2,6,'#BEE3FF',K,2);
     if(k>.25&&k<.85)parla=[x+10,WATER-h-24,'Shhh… non ci sono!'];}
   g.restore();
-  if(parla)fumetto(parla[0],parla[1],parla[2]);}
+  if(parla&&fase==='costruisci')fumetto(parla[0],parla[1],parla[2]);}   // le comparse dell'acqua parlano solo quando non parla nessun altro
 // ---------- talpa, gorilla, mostrone (utente 9/12/2026): entrano da fuori schermo, si vedono dal primo istante, poi escono; stanno sulla riva opposta alla gente ----------
 function percorsoTalpa(o){const t=o.t,Y=DECK+86,su=DECK-22,tx=o.tx,fondo=H+90;let x=tx,y=su,d='fermo';
   if(t<3.2){if(o.sotto){y=fondo+(su-fondo)*t/3.2;d='su';}else if(t<2.3){x=-70+(tx+70)*t/2.3;y=Y;d='dx';}else{y=Y+(su-Y)*(t-2.3)/.9;d='su';}}
@@ -1017,6 +1017,7 @@ function aggiorna(dt){
     }
   }
   if(fase==='bagno'){
+    croc.x+=((chi.x>(L.xL+L.xR)/2?L.xL+72:L.xR-72)-croc.x)*Math.min(1,dt*6);   // il coccodrillo si scosta: chi è caduto si vede bene
     chi.t+=dt;
     if(chi.razzo&&chi.t>.6){ // terza caduta: il coccodrillo lo lancia in aria
       if(!chi.lancio){chi.lancio=1;chi.vy=-1100;chi.vx=(L.xL-150-chi.x)/1.6;S.boing();scritta('BOING!',chi.x,WATER-60,'#F48FB1');}
@@ -1083,9 +1084,9 @@ function vinto(){
     og('mago',-80,{vx:110,alto:165,dice:[{t:1.2,txt:'Abracadabra! Piovono torte!',d:2.6}]});
     og('ninja',W*.55,{vx:0,amp:0,dice:[{t:3.8,txt:'Shhh! Nessuno mi vede…',d:2.4}]});}
   if(festaTipo===10){S.ufo();
-    og('astronauta',-60,{vx:200,y:330,base:330,amp:0,onda:25,dice:[{t:1,txt:'Houston, c’è una festa!',d:2.2}]});
+    og('astronauta',-60,{vx:200,y:280,base:280,amp:0,onda:25,dice:[{t:1,txt:'Houston, c’è una festa!',d:2.2}]});
     og('cavaliere',-200,{vx:110,alto:150,dice:[{t:3.4,txt:'Cric cric! Mi serve l’olio!',d:2.2},{t:6.4,txt:'Aiuto, mi sono arrugginito!',d:1.8}],gag:o=>{if(o.t>6.2&&!o.g){o.g=1;o.vx=0;S.crack();scritta('CLONG!',o.x,DECK-50,'#78909C');}if(o.g)o.ang=Math.min(1.5,(o.ang||0)+.07);}});
-    og('fantasma',-250,{vx:100,y:DECK-30,base:DECK-30,amp:0,onda:14,alto:130,dice:[{t:5.8,txt:'BUUU! …scusate, sono timido.',d:2.2}]});}
+    og('fantasma',-520,{vx:100,y:DECK-175,base:DECK-175,amp:0,onda:14,alto:130,dice:[{t:5.8,txt:'BUUU! …scusate, sono timido.',d:2.2}]});}
   // la talpa: riva opposta alla gente, arriva da fuori schermo (da sinistra o da sotto) scavando e poi se ne va; col gorilla aspetta il suo turno (utente 9/12/2026)
   const talpaOspite=(txt,quando=3.4)=>{const sotto=Math.random()<.5;
     og('talpa',-90,{talpa:1,sotto,tx:Math.max(120,Math.min(L.xL-110,250)),vx:0,amp:0,alto:125,s:110,t:liv>=7?-6.6:0,dice:[{t:quando,txt,d:2.6}]});};
