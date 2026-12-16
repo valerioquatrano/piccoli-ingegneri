@@ -1027,7 +1027,7 @@ function aggiorna(dt){
     else croc.bocca=Math.max(.2,croc.bocca-dt);
     if(chi.t>2.9)rise=false;
     if(chi.t>.9&&!chi.trombato){chi.trombato=1;S.plof();bagnoEmozione();}
-    if(chi.t>2.2&&!ing&&!chi.ingVisto){chi.ingVisto=1;if(L.tipo==='riconosci'){if(!fatti.includes(liv)){fatti.push(liv);localStorage.setItem('ponti-fatti',JSON.stringify(fatti));}apriIng('avanti',chiaviFallimento(analisi()),'cade');}else apriIng('riprova',chiaviFallimento(analisi()),'cade');}
+    if(chi.t>2.2&&!ing&&!chi.ingVisto){chi.ingVisto=1;if(L.tipo==='riconosci'){if(!fatti.includes(liv)){fatti.push(liv);localStorage.setItem('ponti-fatti',JSON.stringify(fatti));}if(liv===LIVELLI.length-1)localStorage.setItem('ponti-finita','1');apriIng('avanti',chiaviFallimento(analisi()),'cade');}else apriIng('riprova',chiaviFallimento(analisi()),'cade');}
     if(chi.t>3.2){chi.trombato=0;chi.ingVisto=0;torna();}
   }
   if(fase==='festa'){
@@ -1111,7 +1111,7 @@ function vinto(){
   if(liv>=7)ospiti.push({ico:'gorilla',gorilla:1,gx:Math.max(115,Math.min(L.xL-110,200)),x:-130,y:DECK,t:0,life:6.5});
   if(L.chi==='camion')setTimeout(S.clacson,500);
   croc.sbuffo=1;fumi.push({x:croc.x,y:WATER-10,t:0});S.sbuffo();vittoriaEmozione();
-  if(!fatti.includes(liv)){fatti.push(liv);localStorage.setItem('ponti-fatti',JSON.stringify(fatti));}
+  if(!fatti.includes(liv)){fatti.push(liv);localStorage.setItem('ponti-fatti',JSON.stringify(fatti));}if(liv===LIVELLI.length-1)localStorage.setItem('ponti-finita','1');
 }
 
 // ---------- disegno di tutto ----------
