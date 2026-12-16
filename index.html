@@ -179,8 +179,13 @@ let croc={x:640,bocca:0,su:0,sbuffo:0}, paperelle=[];
 let trascina=null, ultimoClic=performance.now(), demo=0, festaT=0, haTrascinato=false;
 let pancia={b:null,depth:0}, rotta=null, bottoni=[];
 
+function livelloSalvato(){ // si riparte dal livello dove si era; se quello è già superato, dal successivo
+  let s=parseInt(localStorage.getItem('ponti-liv'));
+  if(!(s>=0)){s=0;while(fatti.includes(s))s++;}
+  else if(fatti.includes(s)&&!fatti.includes(s+1))s++;
+  return s>=LIVELLI.length?0:s;}
 function caricaLivello(n){
-  liv=n; L=LIVELLI[n];
+  liv=n; L=LIVELLI[n]; try{localStorage.setItem('ponti-liv',n)}catch(e){}
   pezzi=L.pezzi.map((p,i)=>({...p,id:i,posto:false,x:0,x2:0}));ing=null;contaPosa=0;candSel=0;
   (L.pre||[]).forEach(r=>{const p=pezzi[r.i];p.posto=true;p.x=r.x;p.x2=r.x+(p.len||0);p.ord=++contaPosa;});
   if(L.tipo==='riconosci')applicaCand(0);
@@ -1557,7 +1562,7 @@ function disegnaPremio(dt){
 // ---------- ciclo ----------
 let prima=performance.now();
 function ciclo(t){const dt=Math.min(.05,(t-prima)/1000);prima=t;if(premio){tempo+=dt;disegnaPremio(dt);requestAnimationFrame(ciclo);return;}fumBoxes.length=0;scossa=Math.max(0,scossa-dt);zoomT=(avviso&&(fase==='cammina'||fase==='cade'))?1.18:1;zoom+=(zoomT-zoom)*Math.min(1,dt*5);aggiorna(dt*lento);strati();disegna();effetti(dt);disegnaIng(dt);emozioneUI(dt);scosseMon=Math.max(0,scosseMon-dt);requestAnimationFrame(ciclo);}
-caricaLivello(Math.max(0,Math.min(LIVELLI.length-1,(parseInt((new URLSearchParams(location.search)).get('livello'))||1)-1)));
+{const q=parseInt((new URLSearchParams(location.search)).get('livello'));caricaLivello(q?Math.max(0,Math.min(LIVELLI.length-1,q-1)):livelloSalvato());}
 requestAnimationFrame(ciclo);
 
 // per le prove automatiche
