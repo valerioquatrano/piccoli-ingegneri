@@ -165,7 +165,7 @@ const LIVELLI=[
    [{t:'trave',len:560,x:360},{t:'braccia',x:640}]]},
  {xL:240,xR:1040,chi:'em',ico:'dino',peso:3,pezzi:[{t:'doppia',len:880},{t:'doppia',len:880},{t:'trave',len:880},{t:'pilastro'},{t:'braccia'}],rocce:[],fondo:[560,640,720],apici:[640],budget:6},
 ];
-LIVELLI.length=17; // il gioco finisce al livello 17 (Valerio 19/12/2026: troppo lungo, il 19 non si raggiungeva)
+LIVELLI.length=10; // il gioco finisce al livello 10, lì si consegna il badge (Valerio 23/12/2026: «dobbiamo avere solamente 10 livelli»)
 const TOT_LIVELLI=12;
 const NOMI={trave:'Trave',doppia:'Trave doppia',pilastro:'Pilastro',braccia:'Due braccia',triangolo:'Triangolo'};
 
@@ -180,10 +180,11 @@ let croc={x:640,bocca:0,su:0,sbuffo:0}, paperelle=[];
 let trascina=null, ultimoClic=performance.now(), demo=0, festaT=0, haTrascinato=false;
 let pancia={b:null,depth:0}, rotta=null, bottoni=[];
 
-function livelloSalvato(){ // si riparte dal livello dove si era; se quello è già superato, dal successivo
+function livelloSalvato(){ // si riparte dal livello dove si era; se è già superato, dal primo non ancora fatto; se li ha fatti tutti, dal primo (Valerio 19/12/2026: «100% e mi fai partire dal numero 2»)
   let s=parseInt(localStorage.getItem('ponti-liv'));
-  if(!(s>=0)){s=0;while(fatti.includes(s))s++;}
-  else if(fatti.includes(s)&&!fatti.includes(s+1))s++;
+  if(!(s>=0))s=0;
+  while(s<LIVELLI.length&&fatti.includes(s))s++;
+  if(s>=LIVELLI.length){s=0;while(s<LIVELLI.length&&fatti.includes(s))s++;}
   return s>=LIVELLI.length?0:s;}
 function caricaLivello(n){
   liv=n; L=LIVELLI[n]; try{localStorage.setItem('ponti-liv',n)}catch(e){}
@@ -795,19 +796,14 @@ function bottone(id,x,y,r,acceso,icona,colore){
 const icoPlay=r=>{g.beginPath();g.moveTo(-r*.3,-r*.42);g.lineTo(r*.48,0);g.lineTo(-r*.3,r*.42);g.closePath();g.fill();linea('#2C2C2C',3);g.stroke();};
 const icoRifai=r=>{linea('#fff',r*.16);g.beginPath();g.arc(0,0,r*.45,-.4,Math.PI*1.5);g.stroke();g.beginPath();g.moveTo(r*.05,-r*.72);g.lineTo(r*.32,-r*.45);g.lineTo(r*.02,-r*.2);g.closePath();g.fill();};
 function barraLivelli(){
-  const gr=liv>=12?1:0;
-  for(let i=0;i<12;i++){const n=gr*12+i,x=W-30-(11-i)*42,y=40,aperto=n<LIVELLI.length&&(n===0||fatti.includes(n-1)||fatti.includes(n));
+  const N=LIVELLI.length;
+  for(let n=0;n<N;n++){const x=W-30-(N-1-n)*42,y=40,aperto=(n===0||fatti.includes(n-1)||fatti.includes(n));
     bottoni.push({id:'liv'+n,x,y,r:17,liv:n,aperto});
     cerchio(x,y,n===liv?19:16,n===liv?'#FFC300':aperto?'#fff':'#CFD8DC','#2C2C2C',3);
     if(fatti.includes(n)){g.fillStyle='#2C2C2C';stella(x,y,9);}
     else if(!aperto){g.fillStyle='#78909C';rr(x-7,y-3,14,11,2);g.fill();linea('#78909C',3);g.beginPath();g.arc(x,y-4,5,Math.PI,0);g.stroke();}
     else{g.fillStyle='#2C2C2C';g.font='900 16px system-ui';g.textAlign='center';g.fillText(n+1,x,y+6);g.textAlign='left';}
   }
-  // i due gruppi: 1 = livelli 1-12, 2 = livelli 13-24 (più difficili, si apre dopo il 12)
-  const gx=W-30-12*42-8,gA=gr===0?(LIVELLI.length>12&&fatti.includes(11)):true;
-  bottoni.push({id:'gruppo',x:gx,y:40,r:20,aperto:gA});
-  cerchio(gx,40,20,gA?'#2E86DE':'#CFD8DC','#2C2C2C',3);g.fillStyle='#fff';g.font='900 22px system-ui';g.textAlign='center';g.fillText(gr===0?'2':'1',gx,48);g.textAlign='left';
-  if(!gA){g.fillStyle='#78909C';rr(gx-7,40-3,14,11,2);g.fill();}
 }
 function stella(x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}g.closePath();g.fill();}
 
@@ -1231,7 +1227,7 @@ cv.addEventListener('pointerdown',e=>{
   audio();
   if(!avviato){avviato=true;caricaSuoni();ultimoClic=performance.now();return;}
   {const q=pos(e);if(Math.hypot(q.x-44,q.y-(H-44))<30){MUTO=!MUTO;if(musicaG)musicaG.gain.value=MUTO?0:.28;if(MUTO&&vocePrec){try{vocePrec.stop();}catch(e){}}return;}}
-  if(premio){const q=pos(e);if(premio.t>9&&Math.hypot(q.x-PRE_FRECCIA.x,q.y-PRE_FRECCIA.y)<PRE_FRECCIA.r+18)chiudiPremio();return;}
+  if(premio){const q=pos(e);if(premio.t>9&&Math.hypot(q.x-PRE_FRECCIA.x,q.y-PRE_FRECCIA.y)<PRE_FRECCIA.r+18)chiudiPremio();else if(window.EJ&&EJ.consegnaOra)EJ.consegnaOra();return;}
   ultimoClic=performance.now();if(chi.dorme){chi.dorme=false;S.boing();chi.salto=1;chi.vs=420;}
   const {x,y}=pos(e);
   if(ing){if(ing.fine&&Math.hypot(x-1090,y-620)<64)chiudiIng();return;}
