@@ -186,12 +186,13 @@ function livelloSalvato(){ // si riparte dal livello dove si era; se è già sup
   while(s<LIVELLI.length&&fatti.includes(s))s++;
   if(s>=LIVELLI.length){s=0;while(s<LIVELLI.length&&fatti.includes(s))s++;}
   return s>=LIVELLI.length?0:s;}
+let giocoFinito=false; // chiusa la spiegazione dell'ultimo livello si resta lì (Valerio 23/12/2026: «Non devi tornare al livello 1»)
 function caricaLivello(n){
   liv=n; L=LIVELLI[n]; try{localStorage.setItem('ponti-liv',n)}catch(e){}
   pezzi=L.pezzi.map((p,i)=>({...p,id:i,posto:false,x:0,x2:0}));ing=null;contaPosa=0;candSel=0;
   (L.pre||[]).forEach(r=>{const p=pezzi[r.i];p.posto=true;p.x=r.x;p.x2=r.x+(p.len||0);p.ord=++contaPosa;});
   if(L.tipo==='riconosci')applicaCand(0);
-  mostroStato=0; mostroPoi=false; fase='costruisci'; esito=null; cadute=0; scritte=[]; particelle=[]; palloncini=[]; fumi=[]; ospiti=[]; emRoll={}; emerge=null;
+  giocoFinito=false; mostroStato=0; mostroPoi=false; fase='costruisci'; esito=null; cadute=0; scritte=[]; particelle=[]; palloncini=[]; fumi=[]; ospiti=[]; emRoll={}; emerge=null;
   chi={x:L.xL-150,y:DECK,vy:0,rot:0,bagnato:0,dorme:false,faccia:0,salto:0,vx:0};
   croc={x:(L.xL+L.xR)/2,bocca:0,su:0,sbuffo:0,vai:(L.xL+L.xR)/2};
   paperelle=[0,1,2].map(i=>({x:L.xL+70+i*((L.xR-L.xL-140)/2),y:WATER,ola:0}));
@@ -1183,10 +1184,10 @@ function disegna(){
   bottone('rifai',W-175,H-70,36,false,icoRifai,fase==='costruisci'?'#2E86DE':'#90B8E0');
   const pronto=fase==='costruisci'&&pezzi.some(p=>p.posto&&(p.t==='trave'||p.t==='doppia'));
   if(mostroStato===1){} // mentre c'è il mostrone nessun bottone grande
-  else if(fase==='festa'&&festaT>2.2) bottone('avanti',W-70,H-70,46,true,icoPlay);
+  else if(fase==='festa'&&festaT>2.2){ if(!giocoFinito) bottone('avanti',W-70,H-70,46,true,icoPlay);}
   else bottone('prova',W-70,H-70,46,pronto,icoPlay,L.tipo==='riconosci'&&pronto?'#E2543B':undefined);
   { // scritta sempre visibile sopra il bottone grande (non solo col mouse sopra)
-    if(!ing&&mostroStato!==1){const et=fase==='festa'&&festaT>2.2?(liv<LIVELLI.length-1?'Livello dopo':'Ricomincia'):'Prova il ponte';
+    if(!ing&&mostroStato!==1&&!giocoFinito){const et=fase==='festa'&&festaT>2.2?(liv<LIVELLI.length-1?'Livello dopo':'Avanti'):'Prova il ponte';
     g.font='900 22px system-ui,sans-serif';g.textAlign='center';const tw=g.measureText(et).width+26;
     g.fillStyle='#fff';linea('#2C2C2C',4);const cx=Math.min(W-70,W-12-tw/2);rr(cx-tw/2,H-70-46-50,tw,36,14);g.fill();g.stroke();g.fillStyle='#2C2C2C';g.fillText(et,cx,H-70-46-24);g.textAlign='left';}}
   barraLivelli();
@@ -1251,7 +1252,7 @@ cv.addEventListener('pointermove',e=>{
   if(trascina){trascina.x=x;trascina.y=y;tip.style.display='none';return;}
   // etichette
   let t=null;
-  for(const b of bottoni)if(Math.hypot(x-b.x,y-b.y)<b.r+6)t=b.id==='prova'?'Prova il ponte':b.id==='avanti'?(liv<LIVELLI.length-1?'Livello dopo':'Ricomincia'):b.id==='rifai'?'Togli tutti i pezzi':b.liv!==undefined?(b.aperto?'Livello '+(b.liv+1):'Livello chiuso'):null;
+  for(const b of bottoni)if(Math.hypot(x-b.x,y-b.y)<b.r+6)t=b.id==='prova'?'Prova il ponte':b.id==='avanti'?(liv<LIVELLI.length-1?'Livello dopo':'Avanti'):b.id==='rifai'?'Togli tutti i pezzi':b.liv!==undefined?(b.aperto?'Livello '+(b.liv+1):'Livello chiuso'):null;
   pezzi.forEach(p=>{p.hover=!p.posto&&p.box&&x>p.box.x&&x<p.box.x+p.box.w&&y>p.box.y&&y<p.box.y+p.box.h;if(p.hover)t=NOMI[p.t];});
   if(!t&&fase==='costruisci'){const q=suPezzoPosato(x,y);if(q)t=NOMI[q.t];}
   cv.style.cursor=t?'pointer':'default';
@@ -1370,7 +1371,7 @@ function apriIng(btn,righe,modo){
 function chiudiIng(){
   if(vocePrec){try{vocePrec.stop();}catch(e){}}
   const b=ing.btn;ing=null;S.pop();
-  if(b==='avanti')caricaLivello(liv<LIVELLI.length-1?liv+1:0);
+  if(b==='avanti'){if(liv<LIVELLI.length-1)caricaLivello(liv+1);else giocoFinito=true;}
   else if(b==='scegli'&&L.tipo==='riconosci'){fase='costruisci';chi.x=L.xL-150;chi.y=DECK;chi.rot=0;chi.faccia=0;pancia={b:null,depth:0};rotta=null;esito=null;}
 }
 function strati(lst){ // travi una sopra l'altra: la prima posata resta in alto, le altre le stanno sotto
